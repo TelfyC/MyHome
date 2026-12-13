@@ -1,0 +1,157 @@
+import { blocks } from './projection.js'
+
+export function inside([x, z], outline) {
+  let result = false
+  for (let i = 0; i < outline.length; i++) {
+    const [a, b] = outline[i],
+      [c, d] = outline[(i + 1) % outline.length]
+    if (b > z !== d > z && x < a + ((c - a) * (z - b)) / (d - b)) result = !result
+  }
+  return result
+}
+
+export function validate(plan) {
+  function check(condition, message) {
+    if (!condition) throw new Error(message)
+  }
+  const numbers = (a, length) =>
+    Array.isArray(a) && a.length === length && a.every((n) => Number.isFinite(n) && Math.abs(n) <= 1000)
+  const text = (s) => typeof s === 'string' && s.length > 0 && s.length <= 40 && !/[<>&"']/.test(s)
+  const ids = new Set()
+  function unique(id) {
+    check(
+      typeof id === 'string' && /^[a-z][a-z0-9-]{0,48}$/.test(id) && !ids.has(id),
+      '标识需为不重复的小写英文、数字或短横线',
+    )
+    ids.add(id)
+  }
+  check(
+    text(plan?.name) &&
+      numbers([plan.height, plan.thickness], 2) &&
+      plan.height > 1 &&
+      plan.height < 10 &&
+      plan.thickness > 0 &&
+      plan.thickness < 1,
+    '请核对户型名称、层高及墙厚',
+  )
+  for (const k of ['outline', 'walls', 'windows', 'doors', 'stacks', 'furniture', 'labels', 'views'])
+    check(Array.isArray(plan[k]) && plan[k].length <= 300, '请核对 ' + k + ' 数组')
+  check(
+    plan.outline.length >= 4 && plan.outline.every((p) => numbers(p, 2)) && plan.walls.length > 0,
+    '请核对外轮廓和墙线',
+  )
+  for (const [k, n] of Object.entries({ walls: 4, windows: 6, doors: 5, stacks: 4 })) {
+    for (const s of plan[k]) {
+      check(numbers(s, n) || (k === 'walls' && numbers(s, 5)), k + ' 参数数量或数值错误')
+      const [x, z, u, v, low, high] = s
+      check((x === u) !== (z === v), k + ' 必须是非零水平或垂直线段')
+      if (low !== undefined)
+        check(
+          low >= 0 &&
+            low <= (high ?? plan.height) &&
+            (high ?? low) <= plan.height &&
+            (high ?? low) > 0 &&
+            low !== high,
+          k + ' 高度超出范围',
+        )
+    }
+  }
+  // A door/window must replace its wall span. Drawing both would hide the aperture.
+  const overlaps = (a, b, c, d) =>
+    Math.min(Math.max(a, b), Math.max(c, d)) - Math.max(Math.min(a, b), Math.min(c, d)) > 0.001
+  const openings = [...plan.windows, ...plan.doors]
+  for (const [i, [x, z, u, v]] of openings.entries()) {
+    for (const [a, b, c, d] of [...plan.walls, ...openings.slice(0, i)]) {
+      const conflict =
+        x === u ? a === c && x === a && overlaps(z, v, b, d) : b === d && z === b && overlaps(x, u, a, c)
+      check(!conflict, '门窗与墙或其他洞口重叠，请在洞口处分段')
+    }
+  }
+  for (const [id, ...params] of plan.furniture) {
+    unique(id)
+    check(
+      numbers(params, 5) && params.slice(2).every((n) => n > 0) && params[4] <= plan.height,
+      '请核对家具尺寸 ' + id,
+    )
+  }
+  for (const [name, ...point] of plan.labels) check(text(name) && numbers(point, 2), '请核对房间名称和位置')
+  const parts = blocks(plan)
+  check(plan.views.length, '至少需要一个机位')
+  for (const v of plan.views) {
+    unique(v.id)
+    check(
+      text(v.name) &&
+        numbers(v.eye, 2) &&
+        numbers(v.target, 2) &&
+        numbers([v.fov, v.level], 2) &&
+        v.level > 0 &&
+        v.level < plan.height &&
+        v.fov >= 30 &&
+        v.fov <= 105,
+      '请核对机位参数 ' + v.id,
+    )
+    const [x, z] = v.eye
+    check(
+      inside(v.eye, plan.outline) && Math.hypot(x - v.target[0], z - v.target[1]) > 0.05,
+      '机位越界或朝向无效 ' + v.id,
+    )
+    const hit = parts.find(
+      (b) =>
+        x >= b.left && x <= b.right && z >= b.near && z <= b.far && v.level >= b.low && v.level <= b.high,
+    )
+    check(!hit, v.name + ' 与 ' + hit?.id + ' 相交')
+  }
+  return plan
+}
+
+export const styles = [
+  {
+    id: 'oak',
+    name: '日光原木',
+    colors: ['#e9dcc9', '#be956a', '#8e9974'],
+    brief: '浅橡木直铺，暖白亚麻、鼠尾草绿、圆纸灯与少量绿植',
+  },
+  {
+    id: 'walnut',
+    name: '日式中古',
+    colors: ['#674732', '#646036', '#bb7842'],
+    brief: '胡桃木、深橄榄绿灯芯绒、焦糖皮革与黄铜灯具',
+  },
+  {
+    id: 'french',
+    name: '轻法复古',
+    colors: ['#eee3d2', '#7a3333', '#9ba5a3'],
+    brief: '石膏细线、蜂蜜色人字拼地板、酒红织物、黄铜与灰蓝柜门',
+  },
+]
+
+const details = {
+  dining: '近处是餐桌，向客厅看，左边沙发、右边电视，远端保留收窄的阅读角和两面窗。',
+  guest: '抽屉床在图纸左侧，长桌靠右，保留端窗。不要新增侧窗。',
+  master: '睡眠区和衣帽区相连。只有床后端窗，不加侧窗或独立卫浴。',
+  study: '电脑桌沿主卧共墙，椅子面向桌面，背后是完整实墙。保留端窗。',
+  bathroom: '洗衣机和台盆并排，右侧通行，远端是淋浴区和高窗。',
+}
+export function promptFor(view, style, custom, visible) {
+  const objects = [...visible]
+    .filter(([, n]) => n > 500)
+    .map(([id]) => id)
+    .join('、')
+  return `以附图的灰模透视为构图基准，生成一张「${view.name}」住宅空间实景照片。横向 3:2，尽可能高分辨率，窗外不过曝，近景与远景都清晰。镜头高度 ${view.level} 米，水平视角 ${view.fov}°。保留画幅、透视、墙角、门窗位置、家具占位、通道及前后遮挡，不补画不可见房间，不增加门窗，不加文字和人物。
+底图可见对象编号为 ${objects}。${custom ? '' : (details[view.id] ?? '')}
+${style.name}，${style.brief}。只替换材质、灯具与软装。`
+}
+
+export const transcription = `请将所附户型尺寸图转录为一个 JSON 对象。以米为单位，x 向图右、z 向图下，墙线取中心线。先核对手写尺寸和不规则凹口，不能用照片像素直接量取长度。如有冲突先向我列出待确认项，确认后再输出纯 JSON。仅支持正交墙，层高、墙厚与未标尺寸如需估算请逐项注明并等我确认。所有数组均必需，无内容用 []。格式如下
+name 为户型名，height 层高，thickness 墙厚，outline 为顺序排列的外轮廓点 [x,z] 数组。
+walls 每项 [x1,z1,x2,z2]，在门窗处断开，windows 每项 [x1,z1,x2,z2,窗台高,窗顶高]，doors 每项 [x1,z1,x2,z2,门高]，stacks 为收拢的透明移门段 [x1,z1,x2,z2]。
+furniture 每项 [唯一英文标识,中心x,中心z,宽,深,高]，labels 每项 [房间名,x,z]。
+views 每项 {"id":"living","name":"客厅望向餐厅","eye":[x,z],"target":[x,z],"level":1.4,"fov":80}，使用室内实际可站立的机位，优先跨房间视线。标识以英文小写开头，只含小写英文、数字、短横线。`
+
+export function references(key, prompts) {
+  if (!Object.hasOwn(prompts, key) || key === 'living-oak') return []
+  if (key.startsWith('living-')) return ['living-oak']
+  const refs = [key.replace(/^(kitchen|dining)-/, 'living-')]
+  if (key.startsWith('dining-') && key !== 'dining-oak') refs.push('dining-oak')
+  return refs
+}

@@ -1,12 +1,93 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#f5f3ed" />
-<meta name="description" content="四套风格的独立空间效果、360° 环顾与尺寸模型，按设计师方法细化材料、灯光、物品摆放和生活陈设。" />
-<title>栖光 · 四套风格之家 | 空间效果与 360° 环顾</title>
-<link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
-</head>
-<body><div id="app"></div><script type="module" src="/src/main.ts"></script></body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f8f7f3" />
+    <title>栖光 · MyHome</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <div class="brand"><img src="./mark.svg" width="35" alt="" />栖光 <span>MyHome</span></div>
+        <nav class="row">
+          <button id="plans"><i data-icon="plan"></i>户型资料</button>
+          <button id="generate" class="primary"><i data-icon="spark"></i>出图工作台</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row heading">
+        <div class="row">
+          <h1>
+            <select aria-label="切换机位" id="view"></select
+            ><i data-icon="down"></i>
+          </h1>
+          <div class="row arrows">
+            <button id="prev" aria-label="上一机位"><i data-icon="left"></i></button>
+            <button id="next" aria-label="下一机位"><i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div class="modes row">
+          <button id="single"><i data-icon="image"></i>单图</button>
+          <button id="split"><i data-icon="split"></i>风格对比</button>
+          <button id="overlay"><i data-icon="layers"></i>结构核对</button>
+        </div>
+      </div>
+      <div class="layout">
+        <section>
+          <div id="stage">
+            <canvas id="guide" aria-label="同机位结构底图"></canvas>
+            <img id="photo" alt="" />
+            <img id="alternate" alt="" />
+            <div id="divider"><b>‹　›</b></div>
+            <input id="slider" type="range" aria-label="左右拖动对比" min="0" max="100" />
+            <span id="tag" class="tag"></span><span id="otherTag" class="tag"></span>
+            <div class="tools row">
+              <button id="save" aria-label="下载当前图片" title="下载当前图片">
+                <i data-icon="download"></i>
+              </button>
+              <button id="expand" aria-label="查看原图" title="查看原图"><i data-icon="expand"></i></button>
+            </div>
+          </div>
+          <div class="row caption"><span id="note"></span><span id="resolution"></span></div>
+          <div id="check" class="row" hidden>
+            底图透明度<input id="alpha" aria-label="底图透明度" type="range" value="45" /><output
+              id="percent"
+            ></output>
+          </div>
+          <div id="comparison" class="row" hidden>
+            对照风格<select id="other" aria-label="对照风格"></select>
+          </div>
+        </section>
+        <aside>
+          <div>
+            <div class="row">
+              <h2>设计风格</h2>
+              <button id="custom">＋ 自定义</button>
+            </div>
+            <div id="styles"></div>
+          </div>
+          <div class="mapbox">
+            <div class="row">
+              <h2>机位图</h2>
+              <button id="openMap">放大<i data-icon="expand"></i></button>
+            </div>
+            <div id="map"></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <dialog id="dialog">
+      <div class="row dialog-head">
+        <h2 id="title"></h2>
+        <button id="close" aria-label="关闭"><i data-icon="close"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="./src/app.js"></script>
+  </body>
 </html>
