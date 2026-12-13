@@ -1,3 +1,4 @@
+import { doorPrompt } from '../src/kitchen.js'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
 import { validate, promptFor, styles, references } from '../src/plan.js'
@@ -27,5 +28,5 @@ writeFileSync(folder + '/01-guide.png', PNG.sync.write({ width, height, data: Bu
 refs.forEach((ref, i) =>
   copyFileSync('public/photos/' + ref + '.png', folder + '/0' + (2 + i) + '-' + ref + '.png'),
 )
-writeFileSync(folder + '/prompt.txt', prompt + '\n')
+writeFileSync(folder + '/prompt.txt', prompt + (path ? '' : doorPrompt(view)) + '\n')
 console.log('参考图与提示词已保存到', folder)

@@ -4,6 +4,7 @@ import source from '../plans/dimensions.jpg'
 import { validate, styles as presets, promptFor, references, transcription } from './plan.js'
 import { icon, planMap } from './ui.js'
 import { project } from './projection.js'
+import { enclosure, kitchenMap, doorColors, doorPrompt } from './kitchen.js'
 import { gallery } from './storage.js'
 
 const $ = (id) => document.getElementById(id)
@@ -103,6 +104,7 @@ function selectView(index) {
   thumb.height = 160
   thumb.getContext('2d').drawImage(guide, 0, 0, 240, 160)
   thumbnail = thumb.toDataURL()
+  $('kitchenDoors').hidden = plan !== home || !doorPrompt(view)
   $('map').innerHTML = planMap(plan, view)
   render()
 }
@@ -114,6 +116,42 @@ $('openMap').onclick = () =>
     view.name,
     `<div class="large-map">${planMap(plan, view)}</div><p>镜头高度 ${view.level} m　水平视角 ${view.fov}°　绿色区域表示拍摄方向</p>`,
   )
+$('kitchenDoors').onclick = () => {
+  const { gap } = enclosure(plan, true)
+  modal(
+    '厨房移门 · ' + view.name,
+    `
+    <div class="row door-options">
+      <div class="modes row"><button id="park">平时收起</button><button id="seal">做饭合拢</button></div>
+      <div class="door-key">${['餐厅侧 · 5 扇', '玄关侧 · 4 扇', '固定玻璃'].map((name, i) => `<span style="color:${doorColors[i]}">■ ${name}</span>`).join('')}</div>
+    </div>
+    <div class="door-pair">
+      <div class="door-view"><img id="doorPhoto" alt="当前机位"/><canvas id="mask" aria-label="玻璃门位置示意"></canvas></div>
+      <div id="doorMap"></div>
+    </div>
+    <p id="doorNote" aria-live="polite"></p>
+    <small>彩色轮廓按户型坐标投影，底图保持不变。桌沿到门线约 ${Math.round(gap * 100)} cm，未扣除门框和五金。窗边收口为示意，转角接缝和实际挡烟效果需现场确认。</small>
+  `,
+    'kitchen-detail',
+  )
+  $('doorPhoto').src = imageUrl(style) || guide.toDataURL()
+  function draw(closed) {
+    $('park').setAttribute('aria-pressed', !closed)
+    $('seal').setAttribute('aria-pressed', closed)
+    $('doorMap').innerHTML = kitchenMap(plan, closed)
+    $('doorNote').textContent = closed
+      ? '两组门在厨房转角相接。浅绿色区域为围合范围，餐桌和通往客厅的过道都在门外。'
+      : '餐厅侧叠收在窗边，玄关侧叠收在转角。平面图虚线表示吊轨，两条轨道都不经过餐桌。'
+    const canvas = $('mask')
+    const frame = project(plan, view, 1536, closed ? 'closed' : 'open')
+    canvas.width = frame.width
+    canvas.height = frame.height
+    canvas.getContext('2d').putImageData(new ImageData(frame.pixels, frame.width, frame.height), 0, 0)
+  }
+  $('park').onclick = () => draw(false)
+  $('seal').onclick = () => draw(true)
+  draw(true)
+}
 $('slider').oninput = () => $('stage').style.setProperty('--cut', $('slider').value + '%')
 $('alpha').oninput = () => {
   photo.style.opacity = 1 - $('alpha').value / 100
@@ -319,6 +357,7 @@ $('generate').onclick = () => {
   if (custom && refs.length)
     $('prompt').value +=
       ' 图一固定空间结构，图二为同机位原木样图，请保持图二物体位置，仅按上述要求更换装修风格。'
+  if (plan === home) $('prompt').value += doorPrompt(view)
   $('copy').onclick = () => copy($('prompt').value, $('copy'))
   $('file').onchange = async (e) => {
     const file = e.target.files[0]
@@ -367,4 +406,10 @@ try {
 } catch {
   toast('未能读取本地户型，已打开栖光。')
 }
-loadPlan(initial)
+function openDoorLink() {
+  if (plan !== home || location.hash !== '#kitchen-doors') return
+  if ($('kitchenDoors').hidden) selectView(0)
+  $('kitchenDoors').click()
+}
+window.addEventListener('hashchange', openDoorLink)
+loadPlan(initial).then(openDoorLink)

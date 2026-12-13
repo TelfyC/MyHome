@@ -1,6 +1,8 @@
+import { enclosure, doorColors } from './kitchen.js'
+
 // Plan coordinates are metres, x to the right and z down the paper.
 // Split each opening into its real sill, lintel and frame before projection.
-export function blocks(plan) {
+export function blocks(plan, doorState) {
   const parts = []
   const { height, thickness } = plan
   let id
@@ -33,7 +35,38 @@ export function blocks(plan) {
     opening(s, 0, s[4], 175)
   })
   id = 'glass'
-  for (const s of plan.stacks) opening(s, 0, height - 0.08, null)
+  const kitchen = enclosure(plan, doorState === 'closed')
+  if (kitchen) {
+    const top = height - 0.08
+    // In a normal guide glass is transparent. In the inspection overlay,
+    // depth-test each pane against the same furniture and wall geometry.
+    const mark = (segment, low, bank) => {
+      const from = parts.length
+      const [x, z, u, v] = segment
+      line(segment, low, low + 0.025, 80, 0.03)
+      line(segment, top - 0.03, top, 80, 0.03)
+      for (const [a, b] of [
+        [x, z],
+        [u, v],
+      ])
+        box(a, b, 0.029, 0.029, low, top, 65)
+      if (doorState) {
+        for (const part of parts.slice(from)) part.bank = bank
+        line(segment, low, top, 0, 0.009)
+        Object.assign(parts.at(-1), { bank, pane: true })
+      }
+    }
+    kitchen.tracks.forEach((track, i) => {
+      line(track, top, height, 182, 0.09)
+      parts.at(-1).bank = i
+      for (const panel of kitchen.panels[i]) mark(panel, 0, i)
+    })
+    line(kitchen.fixed, top, height, 182, 0.09)
+    parts.at(-1).bank = 2
+    mark(kitchen.fixed, kitchen.sillHeight, 2)
+  } else {
+    for (const s of plan.stacks) opening(s, 0, height - 0.08, null)
+  }
 
   for (const [key, x, z, w, d, h] of plan.furniture) {
     id = key
@@ -85,12 +118,12 @@ export function direction({ eye: [x, z], target: [u, v], fov }, offset = 0) {
 
 // One horizontal ray per image column. Each rectangle covers an interval
 // of depths. Depth-test the vertical face and exposed top/bottom separately.
-export function project(plan, view, width = 1920) {
+export function project(plan, view, width = 1920, doorState) {
   const height = Math.round((width * 2) / 3)
   const pixels = new Uint8ClampedArray(width * height * 4)
   const owners = new Uint16Array(width * height)
   const depth = new Float32Array(height)
-  const parts = blocks(plan)
+  const parts = blocks(plan, doorState)
   const [x, z] = view.eye,
     eye = view.level
   const focal = width / 2 / Math.tan((view.fov * Math.PI) / 360)
@@ -128,6 +161,12 @@ export function project(plan, view, width = 1920) {
       }
     }
   }
+  const inks = doorColors.map((hex) =>
+    hex
+      .slice(1)
+      .match(/../g)
+      .map((c) => parseInt(c, 16)),
+  )
   const visible = new Map()
   for (let i = 0; i < owners.length; i++) {
     const owner = owners[i]
@@ -135,6 +174,15 @@ export function project(plan, view, width = 1920) {
     if (owner) {
       const id = parts[owner - 1].id
       visible.set(id, (visible.get(id) || 0) + 1)
+    }
+    if (doorState) {
+      const part = parts[owner - 1]
+      const ink = inks[part?.bank]
+      if (ink) {
+        pixels.set(ink, 4 * i)
+        pixels[4 * i + 3] = part.pane ? 78 : 255
+      } else pixels[4 * i] = 0
+      continue
     }
     if ((i % width && owner !== owners[i - 1]) || (i >= width && owner !== owners[i - width])) gray *= 0.62
     pixels[4 * i] = pixels[4 * i + 1] = pixels[4 * i + 2] = gray

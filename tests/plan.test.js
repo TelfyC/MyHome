@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { project, direction } from '../src/projection.js'
+import { enclosure } from '../src/kitchen.js'
 import { validate, styles } from '../src/plan.js'
 
 const plan = JSON.parse(readFileSync('src/home.json'))
@@ -118,4 +119,32 @@ test('新户型不能重复在窗户位置堆墙', () => {
   const copy = structuredClone(plan)
   copy.walls.push([9.85, -1.01, 7.13, -1.01])
   assert.throws(() => validate(copy), /重叠/)
+})
+
+test('两组移门在厨房转角闭合，桌椅、咖啡柜和客餐通道留在外面', () => {
+  const closed = enclosure(plan, true)
+  const open = enclosure(plan, false)
+  assert.deepEqual(open.panels.flat(), plan.stacks)
+  const [side, entry] = closed.panels
+  assert.deepEqual([side.length, entry.length], [5, 4])
+  const spans = [...side, ...entry, closed.fixed]
+  for (let i = 1; i < spans.length; i++) assert.deepEqual(spans[i - 1].slice(2), spans[i].slice(0, 2))
+  assert.deepEqual(side[0].slice(0, 2), [9.35, -0.9])
+  assert.deepEqual(entry[0].slice(0, 2), [9.35, 2.66])
+  assert.deepEqual(closed.fixed, [11.23, 2.66, 11.72, 2.66])
+  assert.equal(closed.sillHeight, 0.88)
+  assert.ok(Math.abs(closed.gap - 0.92) < 0.001)
+  for (const [id, x, z, width, depth] of plan.furniture) {
+    if (id.startsWith('dining-') || id === 'coffee-sideboard') assert.ok(x + width / 2 < side[0][0], id)
+    if (id.includes('counter') || id === 'refrigerator') {
+      assert.ok(x - width / 2 > side[0][0] && z + depth / 2 < entry[0][1], id)
+    }
+  }
+  for (const v of ['living', 'kitchen', 'dining']) {
+    const a = project(plan, view(v), 600, 'open').visible
+    const b = project(plan, view(v), 600, 'closed').visible
+    assert.ok(b.get('glass') > a.get('glass'))
+    for (const id of ['dining-table', 'dining-bench', 'dining-chair-south', 'coffee-sideboard'])
+      assert.equal(b.get(id), a.get(id), v + '/' + id)
+  }
 })

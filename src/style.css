@@ -632,3 +632,61 @@ hr {
 #styles button[aria-pressed='false'] svg {
   display: none;
 }
+#kitchenDoors {
+  color: var(--green);
+  background: #e4eee6;
+  font-size: 13px;
+  padding: 4px 10px;
+  margin-right: 8px;
+}
+.kitchen-detail {
+  width: min(1080px, 95vw);
+}
+.door-options {
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.door-key {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+}
+.door-pair {
+  display: grid;
+  grid-template-columns: 1.27fr 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.door-view {
+  aspect-ratio: 3/2;
+  position: relative;
+}
+.door-view > *,
+#doorMap svg {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+}
+.door-view canvas {
+  position: absolute;
+  inset: 0;
+}
+.kitchen-detail small {
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .door-pair {
+    grid-template-columns: 1fr;
+  }
+  .door-key {
+    font-size: 12px;
+    gap: 10px;
+  }
+  .door-options .modes {
+    flex: 1;
+  }
+  .door-options .modes button {
+    flex: 1;
+  }
+}
