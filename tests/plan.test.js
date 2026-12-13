@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { project, direction } from '../src/projection.js'
 import { enclosure } from '../src/kitchen.js'
-import { validate, styles } from '../src/plan.js'
+import { design } from '../src/design.js'
+import { validate, styles, references } from '../src/plan.js'
 
 const plan = JSON.parse(readFileSync('src/home.json'))
 const prompts = JSON.parse(readFileSync('src/prompts.json'))
@@ -73,6 +74,11 @@ test('拒绝无效机位、斜墙、错误窗高及 HTML 标签', () => {
     (p) => p.walls.push([0, 1, 2, 3]),
     (p) => (p.windows[0][4] = 2.6),
     (p) => (p.labels[0][0] = '<img>'),
+    (p) => (p.fixtures = null),
+    (p) => (p.fixtures[0][0] = p.furniture[0][0]),
+    (p) => (p.fixtures[1][5] = p.fixtures[1][6]),
+    (p) => (p.fixtures[1][6] = 3.5),
+    (p) => (p.fixtures[2][1] = '3'),
     (p) => p.views.push(p.views[0]),
   ]) {
     const copy = structuredClone(plan)
@@ -91,7 +97,9 @@ test('各机位可独立投影，样图齐全且原图分辨率与画幅合格',
       .map((id) => id + '.png')
       .sort(),
   )
-  for (const scene of ['living', 'kitchen', 'dining'])
+  assert.equal(plan.views.length, 12)
+  assert.equal(Object.keys(prompts).length, plan.views.length * styles.length)
+  for (const { id: scene } of plan.views)
     for (const style of styles) {
       const key = scene + '-' + style.id
       const png = readFileSync('public/photos/' + key + '.png')
@@ -99,7 +107,11 @@ test('各机位可独立投影，样图齐全且原图分辨率与画幅合格',
       const w = png.readUInt32BE(16),
         h = png.readUInt32BE(20)
       assert.ok(w >= 1536 && 2 * w === 3 * h)
-      assert.ok(prompts[key].includes('图一'))
+      assert.ok(design[scene] && prompts[key].prompt.includes('图一'))
+      const refs = references(key, prompts)
+      assert.ok(refs.length <= 2)
+      for (const ref of refs) assert.ok(ref !== key && Object.hasOwn(prompts, ref))
+      if (style.id !== 'oak') assert.equal(refs[0], scene + '-oak')
     }
 })
 
@@ -147,4 +159,43 @@ test('两组移门在厨房转角闭合，桌椅、咖啡柜和客餐通道留�
     for (const id of ['dining-table', 'dining-bench', 'dining-chair-south', 'coffee-sideboard'])
       assert.equal(b.get(id), a.get(id), v + '/' + id)
   }
+})
+
+test('洗切、爆炒分列两边，烟机留在固定玻璃旁的实墙范围内', () => {
+  const item = (id) => [...plan.fixtures, ...plan.furniture].find(([key]) => key === id)
+  const wash = visible('wash'),
+    wok = visible('wok')
+  for (const id of ['refrigerator', 'sink', 'tap', 'pantry', 'north-counter']) assert.ok(wash.has(id), id)
+  for (const id of ['hob', 'hood', 'south-cook-counter', 'window-4'])
+    assert.ok(wok.has(id) && !wash.has(id), id)
+  const [, x, z, w, d] = item('north-counter')
+  const [, cx, cz, cw, cd] = item('south-cook-counter')
+  const [, sx, , sw] = item('sink')
+  const [, hx, , hw] = item('hob')
+  const [, mx, , mw] = item('hood')
+  const cm = (n) => Math.round(n * 100)
+  assert.equal(cm(cz - cd / 2 - z - d / 2), 119)
+  assert.equal(cm(sx - sw / 2 - x + w / 2), 159)
+  assert.equal(cm(hx - hw / 2 - cx + cw / 2), 55)
+  assert.ok(mx - mw / 2 >= enclosure(plan, true).fixed[2])
+  assert.ok(mx + mw / 2 <= cx + cw / 2)
+  assert.ok(mx - mw / 2 <= hx - hw / 2 && mx + mw / 2 >= hx + hw / 2)
+})
+
+test('卧室、衣帽区、电竞和卫浴各有独立有效视角，旧版不带 fixtures 的户型可导入', () => {
+  for (const [id, items] of Object.entries({
+    entry: ['door-4', 'entry-storage'],
+    reading: ['reading-lamp', 'reading-chair', 'window-6'],
+    master: ['master-bed', 'window-7'],
+    closet: ['master-wardrobe', 'dressing-mirror'],
+    guest: ['guest-bed', 'guest-desk', 'guest-chair', 'guest-shelf'],
+    study: ['monitor', 'gaming-chair', 'gaming-desk', 'display-cabinet'],
+    bathroom: ['mirror-cabinet', 'toilet', 'washer', 'shower', 'basin'],
+  })) {
+    const shot = visible(id)
+    for (const item of items) assert.ok(shot.has(item), id + ' ' + item)
+  }
+  const legacy = structuredClone(plan)
+  delete legacy.fixtures
+  validate(legacy)
 })

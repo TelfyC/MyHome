@@ -68,6 +68,11 @@ export function blocks(plan, doorState) {
     for (const s of plan.stacks) opening(s, 0, height - 0.08, null)
   }
 
+  for (const [key, x, z, w, d, low, high] of plan.fixtures ?? []) {
+    id = key
+    box(x, z, w, d, low, high, { hood: 91, hob: 50, sink: 90, monitor: 43, pegboard: 127 }[key] ?? 192)
+    if (key === 'hood') box(x, z - 0.03, w, 0.46, low, low + 0.24, 45)
+  }
   for (const [key, x, z, w, d, h] of plan.furniture) {
     id = key
     const slab = (low, high, color) => box(x, z, w, d, low, high, color)
@@ -97,9 +102,22 @@ export function blocks(plan, doorState) {
     } else if (key.endsWith('-bed')) {
       slab(0.05, 0.54, 204)
       box(x, z + (key === 'guest-bed' ? -1 : 1) * (d / 2 - 0.06), w, 0.12, 0.54, h, 165)
+    } else if (key === 'entry-storage') {
+      slab(0, 0.43, 161)
+      slab(1.79, h, 194)
+      box(x + w * 0.24, z, w * 0.52, d, 0.43, 1.79, 175)
+      box(x - w * 0.26, z + 0.15, w * 0.48, 0.035, 0.43, 1.79, 135)
+    } else if (key === 'guest-chair' || key === 'gaming-chair') {
+      slab(0.38, 0.47, 122)
+      box(x + (key === 'guest-chair' ? -1 : 1) * (w / 2 - 0.05), z, 0.1, d, 0.47, h, 116)
+      box(x, z, 0.11, 0.11, 0, 0.38, 75)
+    } else if (key === 'toilet') {
+      slab(0, 0.43, 215)
+      box(x - w / 2 + 0.09, z, 0.18, d, 0.43, h, 211)
     } else if (key === 'shower') {
       slab(0, 0.04, 210)
-      box(x - w / 2 + 0.04, z, 0.04, d, 0.04, h, 130)
+      for (const side of [-1, 0, 1]) box(x + side * (w / 2 - 0.02), z + d / 2, 0.033, 0.035, 0.04, h, 66)
+      box(x, z + d / 2, w, 0.035, h - 0.03, h, 66)
     } else {
       slab(0, key.includes('counter') || key === 'coffee-sideboard' ? h - 0.04 : h, 169)
       if (key.includes('counter') || key === 'coffee-sideboard') slab(h - 0.04, h + 0.01, 211)

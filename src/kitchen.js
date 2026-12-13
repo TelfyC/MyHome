@@ -7,7 +7,11 @@ export function enclosure(plan, closed) {
   const sill = plan.walls.find(
     ([a, b, c, d, h]) => b === z && d === z && a >= front[2] && c > a && h > 0 && h < plan.height,
   )
-  if (!sill || sill[4] >= plan.height - 0.08 || !plan.furniture.some(([id]) => id === 'south-prep-counter'))
+  if (
+    !sill ||
+    sill[4] >= plan.height - 0.08 ||
+    !plan.furniture.some(([id]) => ['south-prep-counter', 'south-cook-counter'].includes(id))
+  )
     return null
   const fixed = sill.slice(0, 4)
   const tracks = [
@@ -28,7 +32,7 @@ export function enclosure(plan, closed) {
 export const doorColors = ['#007d79', '#c45c16', '#455b76']
 
 export function doorPrompt(view) {
-  if (!['living', 'dining', 'kitchen'].includes(view.id)) return ''
+  if (!['living', 'dining', 'kitchen', 'wash', 'wok', 'entry'].includes(view.id)) return ''
   return ' 两组玻璃移门均收起，顶部两条吊轨只沿厨房的餐厅侧与玄关侧呈直角相接。餐厅侧五扇叠在窗边，玄关侧四扇叠在厨房转角。玄关侧另一端接矮墙上方固定玻璃。餐桌、长凳、咖啡柜均在门外，客厅到餐桌之间不出现门扇、横梁或轨道。'
 }
 
@@ -50,6 +54,10 @@ export function kitchenMap(plan, closed) {
       })
       .join('')
   }
+  const counter = plan.furniture.find(([id]) => id === 'north-counter')
+  const stove = plan.furniture.find(([id]) => id === 'south-cook-counter')
+  const front = counter[2] + counter[4] / 2
+  const width = stove[2] - stove[4] / 2 - front
   const table = x - gap
   const path = plan.outline.filter(([a, b]) => a > x && b < z)
   // The outline follows the exterior edge at the worktop. Tint only to the window line.
@@ -84,8 +92,15 @@ export function kitchenMap(plan, closed) {
     <text x="8.08" y="1.67">餐桌</text><text x="8.1" y="3.22" font-weight="600">餐厅</text>
     <text x="10.88" y="1.47" font-weight="600">厨房</text>
     <text x="10.78" y="3.37">玄关</text>
-    <text x="10.64" y=".5" font-size=".176">厨房操作台</text>
-    <text x="11.9" y="2.34" font-size=".176">备餐台</text>
+    <g font-size=".17">
+      <text x="10.26" y=".5">切配 · 159 cm</text>
+      <text x="11.38" y=".5">单槽</text>
+      <text x="12.18" y=".5">冰箱</text>
+      <text x="11.52" y="2.32">装盘</text>
+      <text x="12.1" y="2.32">爆炒</text>
+      <path d="M11.57 ${front}v${width}m-.08-.1 .08.1 .08-.1M11.49 ${front + 0.1}l.08-.1 .08.1" stroke="#65716b" stroke-width=".019" fill="none"/>
+      <text x="12.05" y="1.4">${Math.round(width * 100)} cm</text>
+    </g>
     <text x="7.5" y="-.05" font-size=".16" transform="rotate(-90 7.5 -.05)">咖啡柜</text>
   </svg>`
 }

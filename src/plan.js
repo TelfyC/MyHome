@@ -74,6 +74,19 @@ export function validate(plan) {
       '请核对家具尺寸 ' + id,
     )
   }
+  if (plan.fixtures !== undefined) {
+    check(Array.isArray(plan.fixtures) && plan.fixtures.length <= 300, '请核对 fixtures 数组')
+    for (const fixture of plan.fixtures) {
+      check(Array.isArray(fixture), '请核对设备格式')
+      const [id, ...params] = fixture
+      unique(id)
+      const [, , w, d, low, high] = params
+      check(
+        numbers(params, 6) && w > 0 && d > 0 && low >= 0 && high > low && high <= plan.height,
+        '请核对设备尺寸或高度 ' + id,
+      )
+    }
+  }
   for (const [name, ...point] of plan.labels) check(text(name) && numbers(point, 2), '请核对房间名称和位置')
   const parts = blocks(plan)
   check(plan.views.length, '至少需要一个机位')
@@ -109,7 +122,7 @@ export const styles = [
     id: 'oak',
     name: '日光原木',
     colors: ['#e9dcc9', '#be956a', '#8e9974'],
-    brief: '浅橡木直铺，暖白亚麻、鼠尾草绿、圆纸灯与少量绿植',
+    brief: '浅橡木直铺，暖白亚麻、鼠尾草绿、乳白吊灯与少量绿植',
   },
   {
     id: 'walnut',
@@ -127,9 +140,14 @@ export const styles = [
 
 const details = {
   dining: '近处是餐桌，向客厅看，左边沙发、右边电视，远端保留收窄的阅读角和两面窗。',
+  wash: '依次为抽屉、洗碗机、窗下单槽、冰箱。左侧保留连续切配台，灶和烟机在背后。',
+  wok: '右边为中式双眼灶、炒锅、近吸烟机、不锈钢背板和出菜台，左边只露冰箱和水槽边，尽端窗下留空。',
+  entry: '保留入户门、鞋柜和嵌入式换鞋位，左侧只露出厨房固定玻璃。',
+  closet: '通顶封闭衣柜，右侧浅柜嵌穿衣镜和饰品抽，勿增加门窗。',
+  reading: '单人椅背朝镜头，面向窗外，右侧阅读灯，左侧通道留空。',
   guest: '抽屉床在图纸左侧，长桌靠右，保留端窗。不要新增侧窗。',
   master: '睡眠区和衣帽区相连。只有床后端窗，不加侧窗或独立卫浴。',
-  study: '电脑桌沿主卧共墙，椅子面向桌面，背后是完整实墙。保留端窗。',
+  study: '电脑桌沿主卧共墙，椅子面向桌面，背后是完整实墙。端窗在镜头背后。',
   bathroom: '洗衣机和台盆并排，右侧通行，远端是淋浴区和高窗。',
 }
 export function promptFor(view, style, custom, visible) {
@@ -142,16 +160,12 @@ export function promptFor(view, style, custom, visible) {
 ${style.name}，${style.brief}。只替换材质、灯具与软装。`
 }
 
-export const transcription = `请将所附户型尺寸图转录为一个 JSON 对象。以米为单位，x 向图右、z 向图下，墙线取中心线。先核对手写尺寸和不规则凹口，不能用照片像素直接量取长度。如有冲突先向我列出待确认项，确认后再输出纯 JSON。仅支持正交墙，层高、墙厚与未标尺寸如需估算请逐项注明并等我确认。所有数组均必需，无内容用 []。格式如下
+export const transcription = `请将所附户型尺寸图转录为一个 JSON 对象。以米为单位，x 向图右、z 向图下，墙线取中心线。先核对手写尺寸和不规则凹口，不能用照片像素直接量取长度。如有冲突先向我列出待确认项，确认后再输出纯 JSON。仅支持正交墙，层高、墙厚与未标尺寸如需估算请逐项注明并等我确认。除 fixtures 外的数组均必需，无内容用 []。格式如下
 name 为户型名，height 层高，thickness 墙厚，outline 为顺序排列的外轮廓点 [x,z] 数组。
 walls 每项 [x1,z1,x2,z2]，在门窗处断开，windows 每项 [x1,z1,x2,z2,窗台高,窗顶高]，doors 每项 [x1,z1,x2,z2,门高]，stacks 为收拢的透明移门段 [x1,z1,x2,z2]。
-furniture 每项 [唯一英文标识,中心x,中心z,宽,深,高]，labels 每项 [房间名,x,z]。
+furniture 每项 [唯一英文标识,中心x,中心z,宽,深,高]，fixtures 可选，每项 [唯一英文标识,中心x,中心z,宽,深,底高,顶高]，用于吊柜等悬空物件。labels 每项 [房间名,x,z]。
 views 每项 {"id":"living","name":"客厅望向餐厅","eye":[x,z],"target":[x,z],"level":1.4,"fov":80}，使用室内实际可站立的机位，优先跨房间视线。标识以英文小写开头，只含小写英文、数字、短横线。`
 
 export function references(key, prompts) {
-  if (!Object.hasOwn(prompts, key) || key === 'living-oak') return []
-  if (key.startsWith('living-')) return ['living-oak']
-  const refs = [key.replace(/^(kitchen|dining)-/, 'living-')]
-  if (key.startsWith('dining-') && key !== 'dining-oak') refs.push('dining-oak')
-  return refs
+  return prompts[key]?.refs ?? []
 }

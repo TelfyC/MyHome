@@ -20,7 +20,7 @@ if (!view || !style) {
 const key = id + '-' + styleId
 const prompts = path ? {} : JSON.parse(readFileSync('src/prompts.json'))
 const { width, height, pixels, visible } = project(plan, view, 2400)
-const prompt = prompts[key] ?? promptFor(view, style, Boolean(path), visible)
+const prompt = prompts[key]?.prompt ?? promptFor(view, style, Boolean(path), visible)
 const refs = references(key, prompts)
 mkdirSync('output', { recursive: true })
 const folder = mkdtempSync('output/' + key + '-')

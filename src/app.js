@@ -1,3 +1,4 @@
+import { design, kitchenNote } from './design.js'
 import home from './home.json'
 import prompts from './prompts.json'
 import source from '../plans/dimensions.jpg'
@@ -93,7 +94,7 @@ async function loadPlan(data, index = 0) {
 function selectView(index) {
   view = plan.views[(index + plan.views.length) % plan.views.length]
   $('view').value = view.id
-  $('view').style.width = view.name.length + 1.55 + 'em'
+  $('view').style.width = view.name.replaceAll(' ', '').length + 1.55 + 'em'
   const frame = project(plan, view, 2400)
   visible = frame.visible
   guide.width = frame.width
@@ -104,9 +105,27 @@ function selectView(index) {
   thumb.height = 160
   thumb.getContext('2d').drawImage(guide, 0, 0, 240, 160)
   thumbnail = thumb.toDataURL()
+  $('idea').hidden = plan !== home
+  $('reason').textContent = plan === home ? design[view.id] : ''
+  $('assumption').textContent = plan === home && ['wash', 'wok'].includes(view.id) ? kitchenNote : ''
+  $('tour').hidden = plan !== home
   $('kitchenDoors').hidden = plan !== home || !doorPrompt(view)
   $('map').innerHTML = planMap(plan, view)
   render()
+}
+$('tour').onclick = () => {
+  const pictures = plan.views.map((v) => {
+    const id = v.id + '-' + style.id
+    const src = uploads.get(id)?.url || bundled(id)
+    return `<button aria-pressed="${v === view}">${src ? `<img alt="" loading="lazy" src="${src}">` : '<span>待出图</span>'}${v.name}</button>`
+  })
+  modal('全屋总览 · ' + style.name, `<div id="gallery">${pictures.join('')}</div>`, 'album')
+  Array.from($('gallery').children).forEach((button, i) => {
+    button.onclick = () => {
+      dialog.close()
+      selectView(i)
+    }
+  })
 }
 $('prev').onclick = () => selectView(plan.views.indexOf(view) - 1)
 $('next').onclick = () => selectView(plan.views.indexOf(view) + 1)
@@ -340,8 +359,8 @@ $('generate').onclick = () => {
     `
     <img class="preview" alt="透视底图" src="${guide.toDataURL()}" />
     <h3>1　准备参考图</h3>
-    <p>图一固定机位和遮挡。${refs.length ? (custom ? '图二提供同机位构图参考。' : '图二提供同户型的家具和材质参考。') : ''}${refs.length > 1 ? '图三是要更换风格的原木样图。' : ''}请按顺序把图片和提示词交给支持参考图的生图模型。</p>
-    <div class="actions"><button id="guideSave">下载图一 · 结构底图</button>${refs.map((_, i) => `<button id="reference${i}">下载图${i ? '三 · 原木样图' : '二 · 参考图'}</button>`).join('')}</div>
+    <p>图一固定机位和遮挡。${refs.length ? (custom ? '图二提供同机位构图参考。' : '图二提供同户型的家具和材质参考。') : ''}${refs.length > 1 ? '图三用于核对相邻空间的细节或配色。' : ''}请按顺序把图片和提示词交给支持参考图的生图模型。</p>
+    <div class="actions"><button id="guideSave">下载图一 · 结构底图</button>${refs.map((_, i) => `<button id="reference${i}">下载图${i ? '三 · 细节参考' : '二 · 参考图'}</button>`).join('')}</div>
     <h3>2　调整提示词</h3>
     <textarea id="prompt" aria-label="出图提示词"></textarea>
     <div class="actions"><button id="copy" class="primary">复制提示词</button></div>
@@ -353,7 +372,7 @@ $('generate').onclick = () => {
   )
   $('guideSave').onclick = saveGuide
   refs.forEach((ref, i) => ($('reference' + i).onclick = () => download(bundled(ref), ref + '.png')))
-  $('prompt').value = bundled(id) ? prompts[id] : promptFor(view, style, plan !== home, visible)
+  $('prompt').value = bundled(id) ? prompts[id].prompt : promptFor(view, style, plan !== home, visible)
   if (custom && refs.length)
     $('prompt').value +=
       ' 图一固定空间结构，图二为同机位原木样图，请保持图二物体位置，仅按上述要求更换装修风格。'
@@ -406,10 +425,18 @@ try {
 } catch {
   toast('未能读取本地户型，已打开栖光。')
 }
-function openDoorLink() {
-  if (plan !== home || location.hash !== '#kitchen-doors') return
+function openLink() {
+  if (plan !== home) return
+  const index = plan.views.findIndex((v) => location.hash === '#' + v.id)
+  if (index >= 0 || location.hash === '#tour') {
+    if (dialog.open) dialog.close()
+    if (index >= 0) selectView(index)
+    else $('tour').click()
+    return
+  }
+  if (location.hash !== '#kitchen-doors') return
   if ($('kitchenDoors').hidden) selectView(0)
   $('kitchenDoors').click()
 }
-window.addEventListener('hashchange', openDoorLink)
-loadPlan(initial).then(openDoorLink)
+window.addEventListener('hashchange', openLink)
+loadPlan(initial).then(openLink)
