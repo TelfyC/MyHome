@@ -1,3 +1,4 @@
+import { showServices } from './service-panel.js'
 import { design, kitchenNote } from './design.js'
 import home from './home.json'
 import prompts from './prompts.json'
@@ -109,10 +110,12 @@ function selectView(index) {
   $('reason').textContent = plan === home ? design[view.id] : ''
   $('assumption').textContent = plan === home && ['wash', 'wok'].includes(view.id) ? kitchenNote : ''
   $('tour').hidden = plan !== home
+  $('services').hidden = plan !== home
   $('kitchenDoors').hidden = plan !== home || !doorPrompt(view)
   $('map').innerHTML = planMap(plan, view)
   render()
 }
+$('services').onclick = () => showServices(home, modal, download)
 $('tour').onclick = () => {
   const pictures = plan.views.map((v) => {
     const id = v.id + '-' + style.id
@@ -427,6 +430,7 @@ try {
 }
 function openLink() {
   if (plan !== home) return
+  if (location.hash === '#services') return $('services').click()
   const index = plan.views.findIndex((v) => location.hash === '#' + v.id)
   if (index >= 0 || location.hash === '#tour') {
     if (dialog.open) dialog.close()

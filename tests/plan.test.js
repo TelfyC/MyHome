@@ -2,9 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { project, direction } from '../src/projection.js'
-import { enclosure } from '../src/kitchen.js'
+import { layers, total, schedule } from '../src/services.js'
+import { doorPrompt, enclosure } from '../src/kitchen.js'
 import { design } from '../src/design.js'
-import { validate, styles, references } from '../src/plan.js'
+import { inside, validate, styles, references } from '../src/plan.js'
 
 const plan = JSON.parse(readFileSync('src/home.json'))
 const prompts = JSON.parse(readFileSync('src/prompts.json'))
@@ -97,7 +98,7 @@ test('各机位可独立投影，样图齐全且原图分辨率与画幅合格',
       .map((id) => id + '.png')
       .sort(),
   )
-  assert.equal(plan.views.length, 12)
+  assert.equal(plan.views.length, 13)
   assert.equal(Object.keys(prompts).length, plan.views.length * styles.length)
   for (const { id: scene } of plan.views)
     for (const style of styles) {
@@ -115,7 +116,7 @@ test('各机位可独立投影，样图齐全且原图分辨率与画幅合格',
     }
 })
 
-test('反向机位只看到阅读角端窗和侧窗，客餐厅左右关系翻转', () => {
+test('反向机位只看到多功能区端窗和侧窗，客餐厅左右关系翻转', () => {
   const back = visible('dining')
   assert.deepEqual([...back.keys()].filter((k) => k.startsWith('window')).sort(), ['window-5', 'window-6'])
   const sofa = plan.furniture.find(([id]) => id === 'living-sofa')
@@ -185,7 +186,7 @@ test('洗切、爆炒分列两边，烟机留在固定玻璃旁的实墙范围�
 test('卧室、衣帽区、电竞和卫浴各有独立有效视角，旧版不带 fixtures 的户型可导入', () => {
   for (const [id, items] of Object.entries({
     entry: ['door-4', 'entry-storage'],
-    reading: ['reading-lamp', 'reading-chair', 'window-6'],
+    reading: ['reading-light', 'lift-table', 'nook-bench', 'pouf', 'window-5', 'window-6'],
     master: ['master-bed', 'window-7'],
     closet: ['master-wardrobe', 'dressing-mirror'],
     guest: ['guest-bed', 'guest-desk', 'guest-chair', 'guest-shelf'],
@@ -198,4 +199,39 @@ test('卧室、衣帽区、电竞和卫浴各有独立有效视角，旧版不�
   const legacy = structuredClone(plan)
   delete legacy.fixtures
   validate(legacy)
+})
+
+test('走廊底图默认为合门，厨房仍可透过玻璃看见', () => {
+  const v = view('corridor')
+  assert.equal(v.closed, true)
+  const shut = visible(v.id)
+  const open = project(plan, { ...v, closed: false }, 600).visible
+  assert.ok(shut.get('glass') > open.get('glass'))
+  for (const key of ['dining-table', 'door-4', 'refrigerator', 'north-counter', 'south-cook-counter'])
+    assert.ok(shut.has(key), key)
+  assert.match(doorPrompt(v), /合拢/)
+  assert.doesNotMatch(doorPrompt(v), /收起/)
+  assert.match(doorPrompt(view('living')), /收起/)
+  assert.deepEqual(plan.windows.slice(5, 7).map(w => w[4]), [0.45, 0.45])
+})
+
+test('全屋点位在户型内，网口不含吸顶 AP，风口和透视模型位置一致', () => {
+  assert.equal(total(layers.data), 10)
+  const rooms = {}
+  for (const [room, , , count] of layers.data.points) rooms[room] = (rooms[room] || 0) + count
+  assert.deepEqual(rooms, { 客厅: 2, 电竞房: 4, 次卧: 2, 主卧: 1, 窗边: 1 })
+  const rows = Object.values(layers).flatMap(l => l.points)
+  for (const [room, x, z, count, place] of rows) {
+    assert.ok(inside([x, z], plan.outline), room + place)
+    assert.ok(Number.isInteger(count) && count > 0)
+  }
+  assert.equal(schedule().split('\r\n').length, rows.length + 1)
+  for (const [, x, z, , name, , target] of layers.air.points) {
+    const item = plan.fixtures.find(([, a, b]) => a === x && b === z)
+    assert.ok(item, name)
+    if (target) {
+      assert.ok(inside(target, plan.outline))
+      assert.match(item[0], /^supply-/)
+    }
+  }
 })

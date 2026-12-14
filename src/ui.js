@@ -1,3 +1,4 @@
+import { enclosure } from './kitchen.js'
 import { direction } from './projection.js'
 
 const icons = {
@@ -38,6 +39,14 @@ export function planMap(plan, view) {
     if (!Number.isFinite(end)) end = 2
     return [(x + dx * end).toFixed(3), (z + dz * end).toFixed(3)]
   })
+  return floorMap(plan, '平面图，绿色扇形表示拍摄方向', `
+    <polygon points="${view.eye} ${rays.join(' ')}" fill="#5c9779" opacity=".23"/>
+    <circle cx="${x}" cy="${z}" r=".28" fill="#265b47" stroke="white" stroke-width=".10"/>
+`, view.closed)
+}
+
+export function floorMap(plan, label, overlay, closed = false) {
+  const glass = closed && enclosure(plan, true)
   const lines = (group, width, color) =>
     group
       .map(
@@ -51,14 +60,13 @@ export function planMap(plan, view) {
     t = Math.min(...zs) - 0.5
   const w = Math.max(...xs) - l + 0.5,
     h = Math.max(...zs) - t + 0.5
-  return `<svg role="img" aria-label="平面图，绿色扇形表示拍摄方向" viewBox="${l} ${t} ${w} ${h}">
+  return `<svg role="img" aria-label="${label}" viewBox="${l} ${t} ${w} ${h}">
     <polygon points="${plan.outline.join(' ')}" fill="#ffffff"/>
     ${plan.furniture.map(([, x, z, w, d]) => `<rect x="${x - w / 2}" y="${z - d / 2}" width="${w}" height="${d}" rx=".04" fill="#f0ebdf" stroke="#d3cbbc" stroke-width=".035"/>`).join('')}
     ${lines(plan.walls, plan.thickness, '#696a61')}
-    ${lines(plan.windows, 0.09, '#87a2aa')}${lines(plan.stacks, 0.12, '#9aa4a2')}
+    ${lines(plan.windows, 0.09, '#87a2aa')}${lines(glass ? glass.panels.flat() : plan.stacks, 0.12, '#9aa4a2')}
     ${lines(plan.doors, 0.06, '#b29e86')}
-    <polygon points="${view.eye} ${rays.join(' ')}" fill="#5c9779" opacity=".23"/>
-    ${plan.labels.map(([name, x, z]) => `<text x="${x}" y="${z}" text-anchor="middle" dominant-baseline="middle" font-size=".56" fill="#45493f">${name}</text>`).join('')}
-    <circle cx="${x}" cy="${z}" r=".28" fill="#265b47" stroke="white" stroke-width=".10"/>
+    ${plan.labels.map(([name, x, z]) => `<text x="${x}" y="${z}" text-anchor="middle" dominant-baseline="middle" font-size=".43" fill="#45493f">${name}</text>`).join('')}
+    ${overlay}
   </svg>`
 }

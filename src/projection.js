@@ -2,7 +2,7 @@ import { enclosure, doorColors } from './kitchen.js'
 
 // Plan coordinates are metres, x to the right and z down the paper.
 // Split each opening into its real sill, lintel and frame before projection.
-export function blocks(plan, doorState) {
+export function blocks(plan, doorState, closed = false) {
   const parts = []
   const { height, thickness } = plan
   let id
@@ -35,7 +35,7 @@ export function blocks(plan, doorState) {
     opening(s, 0, s[4], 175)
   })
   id = 'glass'
-  const kitchen = enclosure(plan, doorState === 'closed')
+  const kitchen = enclosure(plan, doorState ? doorState === 'closed' : closed)
   if (kitchen) {
     const top = height - 0.08
     // In a normal guide glass is transparent. In the inspection overlay,
@@ -70,13 +70,25 @@ export function blocks(plan, doorState) {
 
   for (const [key, x, z, w, d, low, high] of plan.fixtures ?? []) {
     id = key
+    if (/^(supply|return|extract)-/.test(key)) {
+      box(x, z, w, d, low, high, 72)
+      box(x, z, w, d, high, height, 224)
+      continue
+    }
     box(x, z, w, d, low, high, { hood: 91, hob: 50, sink: 90, monitor: 43, pegboard: 127 }[key] ?? 192)
     if (key === 'hood') box(x, z - 0.03, w, 0.46, low, low + 0.24, 45)
   }
   for (const [key, x, z, w, d, h] of plan.furniture) {
     id = key
     const slab = (low, high, color) => box(x, z, w, d, low, high, color)
-    if (key.includes('table') || key.endsWith('desk') || key.startsWith('dining-')) {
+    if (key === 'sofa-plant') {
+      slab(0, 0.42, 174)
+      box(x, z, 0.06, 0.06, 0.42, h, 90)
+      slab(0.85, h, 98)
+    } else if (key === 'lift-table') {
+      slab(h - 0.045, h, 135)
+      box(x, z, 0.08, 0.08, 0, h - 0.045, 97)
+    } else if (key.includes('table') || key.endsWith('desk') || key.startsWith('dining-')) {
       const chair = key.includes('chair')
       const seat = chair ? 0.46 : h
       slab(seat - 0.065, seat, 128)
@@ -141,7 +153,7 @@ export function project(plan, view, width = 1920, doorState) {
   const pixels = new Uint8ClampedArray(width * height * 4)
   const owners = new Uint16Array(width * height)
   const depth = new Float32Array(height)
-  const parts = blocks(plan, doorState)
+  const parts = blocks(plan, doorState, view.closed)
   const [x, z] = view.eye,
     eye = view.level
   const focal = width / 2 / Math.tan((view.fov * Math.PI) / 360)

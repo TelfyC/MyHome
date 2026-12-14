@@ -32,6 +32,8 @@ export function enclosure(plan, closed) {
 export const doorColors = ['#007d79', '#c45c16', '#455b76']
 
 export function doorPrompt(view) {
+  if (view.closed)
+    return ' 厨房两组通顶透明玻璃移门完全合拢，餐厅侧五扇与玄关侧四扇在转角垂直接合，末端连接矮墙上方固定玻璃。无缺口，餐桌和走廊留在门外。'
   if (!['living', 'dining', 'kitchen', 'wash', 'wok', 'entry'].includes(view.id)) return ''
   return ' 两组玻璃移门均收起，顶部两条吊轨只沿厨房的餐厅侧与玄关侧呈直角相接。餐厅侧五扇叠在窗边，玄关侧四扇叠在厨房转角。玄关侧另一端接矮墙上方固定玻璃。餐桌、长凳、咖啡柜均在门外，客厅到餐桌之间不出现门扇、横梁或轨道。'
 }

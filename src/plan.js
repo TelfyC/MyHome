@@ -94,6 +94,7 @@ export function validate(plan) {
     unique(v.id)
     check(
       text(v.name) &&
+        (v.closed === undefined || typeof v.closed === 'boolean') &&
         numbers(v.eye, 2) &&
         numbers(v.target, 2) &&
         numbers([v.fov, v.level], 2) &&
@@ -121,8 +122,8 @@ export const styles = [
   {
     id: 'oak',
     name: '日光原木',
-    colors: ['#e9dcc9', '#be956a', '#8e9974'],
-    brief: '浅橡木直铺，暖白亚麻、鼠尾草绿、乳白吊灯与少量绿植',
+    colors: ['#e9dcc9', '#be8653', '#75432a', '#385338'],
+    brief: '蜜色橡木地板、栗棕木家具、暖白亚麻与深绿阔叶植物',
   },
   {
     id: 'walnut',
@@ -139,12 +140,13 @@ export const styles = [
 ]
 
 const details = {
-  dining: '近处是餐桌，向客厅看，左边沙发、右边电视，远端保留收窄的阅读角和两面窗。',
+  corridor: '走廊望厨房，餐桌在左，入户门在右，厨房转角两面玻璃合拢。',
+  dining: '近处是餐桌，向客厅看，左边沙发、右边电视，远端保留收窄的多功能区和两面低窗。',
   wash: '依次为抽屉、洗碗机、窗下单槽、冰箱。左侧保留连续切配台，灶和烟机在背后。',
   wok: '右边为中式双眼灶、炒锅、近吸烟机、不锈钢背板和出菜台，左边只露冰箱和水槽边，尽端窗下留空。',
   entry: '保留入户门、鞋柜和嵌入式换鞋位，左侧只露出厨房固定玻璃。',
   closet: '通顶封闭衣柜，右侧浅柜嵌穿衣镜和饰品抽，勿增加门窗。',
-  reading: '单人椅背朝镜头，面向窗外，右侧阅读灯，左侧通道留空。',
+  reading: '客厅尽头收窄至1.95米宽的多功能区。端窗与左侧窄窗窗台均高45厘米。端窗下带抽屉的坐榻连软垫高42厘米，搭配亚麻靠垫、针织毯、单柱升降小圆桌、陶茶具与可移动软凳。右墙设浅书架、充电面板和暖光壁灯，不放高背椅。',
   guest: '抽屉床在图纸左侧，长桌靠右，保留端窗。不要新增侧窗。',
   master: '睡眠区和衣帽区相连。只有床后端窗，不加侧窗或独立卫浴。',
   study: '电脑桌沿主卧共墙，椅子面向桌面，背后是完整实墙。端窗在镜头背后。',
@@ -164,7 +166,7 @@ export const transcription = `请将所附户型尺寸图转录为一个 JSON �
 name 为户型名，height 层高，thickness 墙厚，outline 为顺序排列的外轮廓点 [x,z] 数组。
 walls 每项 [x1,z1,x2,z2]，在门窗处断开，windows 每项 [x1,z1,x2,z2,窗台高,窗顶高]，doors 每项 [x1,z1,x2,z2,门高]，stacks 为收拢的透明移门段 [x1,z1,x2,z2]。
 furniture 每项 [唯一英文标识,中心x,中心z,宽,深,高]，fixtures 可选，每项 [唯一英文标识,中心x,中心z,宽,深,底高,顶高]，用于吊柜等悬空物件。labels 每项 [房间名,x,z]。
-views 每项 {"id":"living","name":"客厅望向餐厅","eye":[x,z],"target":[x,z],"level":1.4,"fov":80}，使用室内实际可站立的机位，优先跨房间视线。标识以英文小写开头，只含小写英文、数字、短横线。`
+views 每项 {"id":"living","name":"客厅望向餐厅","eye":[x,z],"target":[x,z],"level":1.4,"fov":80}，可选字段 closed 为布尔值，true 表示两组厨房移门合拢。使用室内实际可站立的机位，优先跨房间视线。标识以英文小写开头，只含小写英文、数字、短横线。`
 
 export function references(key, prompts) {
   return prompts[key]?.refs ?? []

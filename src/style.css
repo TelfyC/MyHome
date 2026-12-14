@@ -774,3 +774,98 @@ hr {
     row-gap: 8px;
   }
 }
+
+#services {
+  width: 100%;
+  background: #e4eee6;
+  color: var(--green);
+  white-space: normal;
+  font-size: 13px;
+}
+.services {
+  width: min(1140px, 96vw);
+}
+#layers, .service-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+#layers button {
+  background: #f4f3ee;
+}
+#layers button[aria-pressed=true] {
+  background: var(--green);
+  color: white;
+}
+.service-grid {
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  gap: 22px;
+  margin: 16px 0;
+}
+#points svg {
+  display: block;
+  background: #f5f5f0;
+  border-radius: 12px;
+  width: 100%;
+  max-height: 56dvh;
+}
+[data-pin] {
+  cursor: pointer;
+}
+[data-pin]:hover circle, [data-pin].selected circle {
+  stroke: #edaa38;
+  stroke-width: .075;
+}
+#selection {
+  color: var(--ink);
+  padding: 10px 0 0;
+  font-size: 14px;
+}
+#serviceNote {
+  margin-top: 0;
+}
+#schedule {
+  position: relative;
+  max-height: 46dvh;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+#schedule button {
+  display: flex;
+  text-align: left;
+  justify-content: start;
+  white-space: normal;
+  width: 100%;
+  padding: 10px;
+  gap: 12px;
+}
+#schedule button[aria-pressed=true] {
+  background: #f6f1e6;
+}
+#schedule b {
+  border-radius: 50%;
+  flex: 0 0 26px;
+  line-height: 26px;
+  text-align: center;
+  color: white;
+}
+#schedule small {
+  display: block;
+  color: #656b62;
+  font-size: 13px;
+}
+.service-footer {
+  color: var(--muted);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .services #content { padding: 12px; }
+  #layers button { flex-direction: column; gap: 0; padding: 5px; }
+  .service-grid { grid-template-columns: 100%; gap: 10px; }
+  #schedule { max-height: 29dvh; }
+}
+.point-tools { color: var(--muted); margin-bottom: 6px; }
+#mapZoom { padding: 3px 6px; font-size: 13px; color: var(--green); }
+#points { overflow: auto; max-height: 56dvh; }
+#points.large svg { width: max(155%, 760px); max-height: none; }
