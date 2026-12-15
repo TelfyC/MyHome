@@ -1,3 +1,5 @@
+import { showMasterDoor, showWardrobe } from './wardrobe.js'
+import { sceneFor } from './scene.js'
 import { showServices } from './service-panel.js'
 import { design, kitchenNote } from './design.js'
 import home from './home.json'
@@ -92,6 +94,34 @@ async function loadPlan(data, index = 0) {
   }
 }
 
+const relatedViews = [
+  ['kitchen', 'across'],
+  ['entry', 'arrival'],
+  ['master', 'master-return', 'closet'],
+  ['guest', 'guest-return'],
+]
+
+function relatedActions() {
+  const bar = $('related')
+  bar.replaceChildren()
+  const group = relatedViews.find(ids => ids.includes(view.id))
+  if (plan !== home || !group) return
+  function action(text, click) {
+    const button = document.createElement('button')
+    button.textContent = text
+    button.onclick = click
+    bar.append(button)
+  }
+  for (const id of group) {
+    if (id === view.id) continue
+    const index = plan.views.findIndex(v => v.id === id)
+    action(id === 'kitchen' ? '餐厅 · 纵放餐桌' : plan.views[index].name, () => selectView(index))
+  }
+  if (['master', 'guest'].includes(group[0]))
+    action('查看柜内分区与容量', () => showWardrobe(home, group[0], modal))
+  if (group[0] === 'master') action('核对主卧门洞', () => showMasterDoor(home, modal))
+}
+
 function selectView(index) {
   view = plan.views[(index + plan.views.length) % plan.views.length]
   $('view').value = view.id
@@ -106,6 +136,7 @@ function selectView(index) {
   thumb.height = 160
   thumb.getContext('2d').drawImage(guide, 0, 0, 240, 160)
   thumbnail = thumb.toDataURL()
+  relatedActions()
   $('idea').hidden = plan !== home
   $('reason').textContent = plan === home ? design[view.id] : ''
   $('assumption').textContent = plan === home && ['wash', 'wok'].includes(view.id) ? kitchenNote : ''
@@ -139,7 +170,8 @@ $('openMap').onclick = () =>
     `<div class="large-map">${planMap(plan, view)}</div><p>镜头高度 ${view.level} m　水平视角 ${view.fov}°　绿色区域表示拍摄方向</p>`,
   )
 $('kitchenDoors').onclick = () => {
-  const { gap } = enclosure(plan, true)
+  const scene = sceneFor(plan, view)
+  const { gap } = enclosure(scene, true)
   modal(
     '厨房移门 · ' + view.name,
     `
@@ -152,7 +184,7 @@ $('kitchenDoors').onclick = () => {
       <div id="doorMap"></div>
     </div>
     <p id="doorNote" aria-live="polite"></p>
-    <small>彩色轮廓按户型坐标投影，底图保持不变。桌沿到门线约 ${Math.round(gap * 100)} cm，未扣除门框和五金。窗边收口为示意，转角接缝和实际挡烟效果需现场确认。</small>
+    <small>彩色轮廓按户型坐标投影，底图保持不变。桌沿到门线约 ${Math.round(gap * 100)} cm，未扣除门框和五金。窗侧门框接厨房实墙转角，转角接缝和实际挡烟效果需现场确认。</small>
   `,
     'kitchen-detail',
   )
@@ -160,7 +192,7 @@ $('kitchenDoors').onclick = () => {
   function draw(closed) {
     $('park').setAttribute('aria-pressed', !closed)
     $('seal').setAttribute('aria-pressed', closed)
-    $('doorMap').innerHTML = kitchenMap(plan, closed)
+    $('doorMap').innerHTML = kitchenMap(scene, closed)
     $('doorNote').textContent = closed
       ? '两组门在厨房转角相接。浅绿色区域为围合范围，餐桌和通往客厅的过道都在门外。'
       : '餐厅侧叠收在窗边，玄关侧叠收在转角。平面图虚线表示吊轨，两条轨道都不经过餐桌。'
@@ -319,7 +351,7 @@ $('plans').onclick = () => {
     `
     <div class="large-map">${planMap(plan, view)}</div>
     <p>层高 ${plan.height} m · 墙厚 ${plan.thickness} m · ${plan.views.length} 个机位</p>
-    ${plan === home ? `<p>客厅主段 3.30 × 4.60 m，餐厅含上方阳台进深 3.45 m。厨房向餐厅扩约 0.50 m。层高、墙厚及洞口位置为估算。</p><a target="_blank" href="${source}">查看原始手写尺寸图 ↗</a>` : '<button id="reset">返回栖光户型</button>'}
+    ${plan === home ? `<p>客厅主段 3.30 × 4.60 m，餐厅含上方阳台进深 3.45 m。厨房移门对齐餐厅窗边的实墙转角。层高、墙厚及洞口位置为估算。</p><a target="_blank" href="${source}">查看原始手写尺寸图 ↗</a>` : '<button id="reset">返回栖光户型</button>'}
     <hr><h3>换一张尺寸图</h3>
     <p>将尺寸图和转录说明一起交给能读图的模型。核对标注后，把返回的 JSON 粘贴到下方。图片本身不会上传到本站。</p>
     <details><summary>查看转录说明</summary><textarea id="instructions" readonly></textarea></details>

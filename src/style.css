@@ -869,3 +869,37 @@ hr {
 #mapZoom { padding: 3px 6px; font-size: 13px; color: var(--green); }
 #points { overflow: auto; max-height: 56dvh; }
 #points.large svg { width: max(155%, 760px); max-height: none; }
+
+#related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#related button {
+  margin-top: 10px;
+  padding: 7px 12px;
+  background: #e4eee6;
+  color: var(--green);
+}
+.wardrobe { width: min(760px, 95vw); }
+.wardrobe-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+.elevation { width: 100%; max-height: 57dvh; }
+.wardrobe-layout small { color: #656b62; }
+#estimate {
+  display: block;
+  margin: 12px 0;
+  padding: 10px;
+  background: #e4eee6;
+  color: var(--green);
+  border-radius: 8px;
+}
+#spacing { padding: 6px; margin-left: 6px; border: 1px solid var(--line); border-radius: 6px; }
+@media (max-width: 640px) {
+  .wardrobe-layout { grid-template-columns: 100%; gap: 4px; }
+  .elevation { max-height: 34dvh; }
+}

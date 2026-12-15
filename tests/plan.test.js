@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { project, direction } from '../src/projection.js'
 import { layers, total, schedule } from '../src/services.js'
-import { doorPrompt, enclosure } from '../src/kitchen.js'
+import { sceneFor } from '../src/scene.js'
+import { capacity, wardrobes } from '../src/wardrobe.js'
+import { doorPrompt, enclosure, kitchenMap } from '../src/kitchen.js'
 import { design } from '../src/design.js'
 import { inside, validate, styles, references } from '../src/plan.js'
 
@@ -22,7 +24,7 @@ test('手写尺寸和已确认的餐厨关系', () => {
   const [stackX, bottom] = plan.stacks[1]
   near(right - x - plan.thickness, 2.5)
   near(bottom - z - plan.thickness, 3.45)
-  near(right - stackX, 0.5)
+  near(right, stackX)
   near(Math.max(...plan.outline.map((p) => p[0])) - right - plan.thickness, 2.62)
   const [left, , end, step] = plan.windows[6]
   near(end - left - plan.thickness, 1.95)
@@ -80,6 +82,10 @@ test('拒绝无效机位、斜墙、错误窗高及 HTML 标签', () => {
     (p) => (p.fixtures[1][5] = p.fixtures[1][6]),
     (p) => (p.fixtures[1][6] = 3.5),
     (p) => (p.fixtures[2][1] = '3'),
+    (p) => (p.views[0].openDoor = 0),
+    (p) => (p.views[0].openDoor = -1),
+    (p) => (p.views[0].placements = [['unknown', 1, 1, 1, 1, 1]]),
+    (p) => (p.views[0].placements = [p.furniture[0], p.furniture[0]]),
     (p) => p.views.push(p.views[0]),
   ]) {
     const copy = structuredClone(plan)
@@ -98,7 +104,7 @@ test('各机位可独立投影，样图齐全且原图分辨率与画幅合格',
       .map((id) => id + '.png')
       .sort(),
   )
-  assert.equal(plan.views.length, 13)
+  assert.equal(plan.views.length, 17)
   assert.equal(Object.keys(prompts).length, plan.views.length * styles.length)
   for (const { id: scene } of plan.views)
     for (const style of styles) {
@@ -142,11 +148,11 @@ test('两组移门在厨房转角闭合，桌椅、咖啡柜和客餐通道留�
   assert.deepEqual([side.length, entry.length], [5, 4])
   const spans = [...side, ...entry, closed.fixed]
   for (let i = 1; i < spans.length; i++) assert.deepEqual(spans[i - 1].slice(2), spans[i].slice(0, 2))
-  assert.deepEqual(side[0].slice(0, 2), [9.35, -0.9])
-  assert.deepEqual(entry[0].slice(0, 2), [9.35, 2.66])
+  assert.deepEqual(side[0].slice(0, 2), [9.85, 0])
+  assert.deepEqual(entry[0].slice(0, 2), [9.85, 2.66])
   assert.deepEqual(closed.fixed, [11.23, 2.66, 11.72, 2.66])
   assert.equal(closed.sillHeight, 0.88)
-  assert.ok(Math.abs(closed.gap - 0.92) < 0.001)
+  assert.ok(Math.abs(closed.gap - 1.42) < 0.001)
   for (const [id, x, z, width, depth] of plan.furniture) {
     if (id.startsWith('dining-') || id === 'coffee-sideboard') assert.ok(x + width / 2 < side[0][0], id)
     if (id.includes('counter') || id === 'refrigerator') {
@@ -176,7 +182,7 @@ test('洗切、爆炒分列两边，烟机留在固定玻璃旁的实墙范围�
   const [, mx, , mw] = item('hood')
   const cm = (n) => Math.round(n * 100)
   assert.equal(cm(cz - cd / 2 - z - d / 2), 119)
-  assert.equal(cm(sx - sw / 2 - x + w / 2), 159)
+  assert.equal(cm(sx - sw / 2 - x + w / 2), 112)
   assert.equal(cm(hx - hw / 2 - cx + cw / 2), 55)
   assert.ok(mx - mw / 2 >= enclosure(plan, true).fixed[2])
   assert.ok(mx + mw / 2 <= cx + cw / 2)
@@ -191,7 +197,7 @@ test('卧室、衣帽区、电竞和卫浴各有独立有效视角，旧版不�
     closet: ['master-wardrobe', 'dressing-mirror'],
     guest: ['guest-bed', 'guest-desk', 'guest-chair', 'guest-shelf'],
     study: ['monitor', 'gaming-chair', 'gaming-desk', 'display-cabinet'],
-    bathroom: ['mirror-cabinet', 'toilet', 'washer', 'shower', 'basin'],
+    bathroom: ['mirror-cabinet', 'toilet', 'washer', 'dryer', 'shower', 'basin'],
   })) {
     const shot = visible(id)
     for (const item of items) assert.ok(shot.has(item), id + ' ' + item)
@@ -234,4 +240,56 @@ test('全屋点位在户型内，网口不含吸顶 AP，风口和透视模型�
       assert.match(item[0], /^supply-/)
     }
   }
+})
+
+test('横放机位只旋转桌椅，玻璃门收口接到厨房窗边实墙，纵放机位不受影响', () => {
+  const across = sceneFor(plan, view('across'))
+  const item = (p, id) => p.furniture.find(([k]) => k === id)
+  assert.deepEqual(view('across').eye, view('kitchen').eye)
+  assert.deepEqual(item(across, 'dining-table').slice(3, 5), [1.2, 0.7])
+  assert.deepEqual(item(plan, 'dining-table').slice(3, 5), [0.7, 1.2])
+  assert.equal(Math.round(enclosure(across, true).gap * 100), 103)
+  assert.match(kitchenMap(across, true), /103 cm/)
+  assert.match(kitchenMap(plan, false), /142 cm/)
+  const [x, z] = enclosure(across, true).tracks[0]
+  assert.ok(plan.walls.some(([a, b, c]) => a === x && b === z && c > a))
+  assert.ok(plan.walls.some(([a, b, c, d]) => a === x && b < z && c === x && d === z))
+  for (const id of ['coffee-shelf', 'cup-shelf', 'espresso', 'dining-chair-south', 'dining-chair-north'])
+    assert.ok(visible('across').has(id))
+  for (const [i, a] of across.furniture.entries())
+    for (const b of across.furniture.slice(i + 1))
+      assert.ok(Math.abs(a[1]-b[1]) >= (a[3]+b[3])/2 - 0.001 ||
+        Math.abs(a[2]-b[2]) >= (a[4]+b[4])/2 - 0.001, a[0] + ' / ' + b[0])
+})
+
+test('门框两端均有墙垛，床上能看见门和柜子，门槛机位向内开门', () => {
+  const [x, start, , end] = plan.doors[2]
+  assert.ok(plan.walls.some(([a, , c, d]) => a === x && c === x && d === start))
+  assert.ok(plan.walls.some(([a, b, c]) => a === x && b === end && c === x))
+  assert.ok(plan.walls.some(([a, b, c, d]) => a === x && b === 5.17 && c === 3.36 && b === d))
+  for (const [room, i] of [['master', 2], ['guest', 0]]) {
+    const shot = visible(room + '-return')
+    assert.ok(shot.has('door-' + i) && shot.has(room + '-bed') && shot.has(room + '-wardrobe'))
+    const [, , , w, , h] = plan.furniture.find(([key]) => key === room + '-wardrobe')
+    const { bays } = wardrobes[room]
+    assert.equal(bays.reduce((sum, b) => sum+b.width, 0), Math.round(w*100))
+    for (const { zones } of bays)
+      assert.equal(zones.reduce((sum, [, height]) => sum+height, 40), Math.round(h*100))
+    assert.ok(capacity(bays, 3).short > capacity(bays, 6).short)
+  }
+  const arrival = sceneFor(plan, view('arrival'))
+  assert.equal(arrival.doors[4][1], arrival.doors[4][3])
+  assert.equal(plan.doors[4][0], plan.doors[4][2])
+  for (const id of ['door-4', 'entry-storage', 'door-2', 'dining-table', 'tv-console'])
+    assert.ok(visible('arrival').has(id))
+})
+
+test('洗烘塔同占地，单独预留两个电源且移除旧吊柜', () => {
+  const washer = plan.furniture.find(([id]) => id === 'washer')
+  const dryer = plan.fixtures.find(([id]) => id === 'dryer')
+  assert.deepEqual(dryer.slice(1, 5), washer.slice(1, 5))
+  assert.ok(dryer[5] > washer[5] && dryer[6] < plan.height)
+  assert.ok(!plan.fixtures.some(([id]) => id === 'laundry-cabinet'))
+  assert.equal(layers.power.points.find(p => p[4] === '洗烘塔侧方')[3], 2)
+  assert.equal(total(layers.power), 69)
 })

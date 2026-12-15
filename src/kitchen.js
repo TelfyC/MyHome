@@ -32,10 +32,11 @@ export function enclosure(plan, closed) {
 export const doorColors = ['#007d79', '#c45c16', '#455b76']
 
 export function doorPrompt(view) {
+  const joint = '餐厅侧吊轨在大窗右侧的厨房实墙转角贴墙收口，门框不跨窗，不留空隙。'
   if (view.closed)
-    return ' 厨房两组通顶透明玻璃移门完全合拢，餐厅侧五扇与玄关侧四扇在转角垂直接合，末端连接矮墙上方固定玻璃。无缺口，餐桌和走廊留在门外。'
-  if (!['living', 'dining', 'kitchen', 'wash', 'wok', 'entry'].includes(view.id)) return ''
-  return ' 两组玻璃移门均收起，顶部两条吊轨只沿厨房的餐厅侧与玄关侧呈直角相接。餐厅侧五扇叠在窗边，玄关侧四扇叠在厨房转角。玄关侧另一端接矮墙上方固定玻璃。餐桌、长凳、咖啡柜均在门外，客厅到餐桌之间不出现门扇、横梁或轨道。'
+    return ' 厨房两组通顶透明玻璃移门完全合拢，餐厅侧五扇与玄关侧四扇在转角垂直接合，末端连接矮墙上方固定玻璃。无缺口，餐桌和走廊留在门外。' + joint
+  if (!['living', 'dining', 'kitchen', 'wash', 'wok', 'entry', 'arrival', 'across'].includes(view.id)) return ''
+  return ' 两组玻璃移门均收起，顶部两条吊轨只沿厨房的餐厅侧与玄关侧呈直角相接。餐厅侧五扇叠在实墙转角，玄关侧四扇叠在厨房转角。玄关侧另一端接矮墙上方固定玻璃。餐桌、长凳、咖啡柜均在门外，客厅到餐桌之间不出现门扇、横梁或轨道。' + joint
 }
 
 // Detail crop of the same floor plan (metres, drawing orientation).
@@ -61,19 +62,16 @@ export function kitchenMap(plan, closed) {
   const front = counter[2] + counter[4] / 2
   const width = stove[2] - stove[4] / 2 - front
   const table = x - gap
-  const path = plan.outline.filter(([a, b]) => a > x && b < z)
-  // The outline follows the exterior edge at the worktop. Tint only to the window line.
-  const worktopWindow = plan.windows.find(([a, b, c, d]) => a > x && b === d && c > a)
-  if (worktopWindow) {
-    for (const i of [1, 2]) path[i] = [path[i][0], worktopWindow[1]]
-  }
-  const limit = Math.max(...path.map(([a]) => a))
-  const end = path[0][1]
+  const limit = Math.max(...plan.outline.map(([a]) => a))
+  const sink = plan.fixtures.find(([id]) => id === 'sink')
+  const left = counter[1] - counter[3] / 2
+  const prep = sink[1] - sink[3] / 2 - left
+  const tableX = plan.furniture.find(([id]) => id === 'dining-table')[1]
   const aisle = x - gap / 2
   return `<svg viewBox="6.91 -1.25 6.02 5.12" role="img" aria-label="餐桌和通道在厨房外。两组玻璃门在厨房左下角相接。" font-size=".21" text-anchor="middle" fill="#34453d">
     <rect x="6.91" y="-1.25" width="6.02" height="5.12" fill="#f8f7f2"/>
     <polygon points="${plan.outline.join(' ')}" fill="#fff"/>
-    ${closed ? `<polygon points="${x},${z} ${x},${end} ${path.join(' ')} ${limit},${z}" fill="#dcf2eb"/>` : ''}
+    ${closed ? `<polygon points="${x},${z} ${x},${tracks[0][1]} ${limit},${tracks[0][1]} ${limit},${z}" fill="#dcf2eb"/>` : ''}
     ${plan.furniture
       .filter(([, a, b]) => a > 7 && b < 3.8)
       .map(
@@ -84,18 +82,19 @@ export function kitchenMap(plan, closed) {
     ${plan.walls.map((s) => line(s, '#686c65', 0.15)).join('')}
     ${plan.windows.map((s) => line(s, '#90a9b7', 0.07)).join('')}
     ${tracks.map((s, i) => line(s, doorColors[i], 0.038, 'stroke-dasharray=".075 .055"')).join('')}
-    ${line([x, end, x, tracks[0][1]], doorColors[2], 0.07)}
+    <path d="M${x} 0l.33 -.47h1.1" stroke="#007d79" stroke-width=".025" fill="none"/>
+    <text x="10.69" y="-.56" fill="#007d79" font-size=".17">实墙转角收口</text>
     ${panels.map(bank).join('')}
     ${line(fixed, doorColors[2], 0.115)}
     <path d="M${table} 1.62v.14m0-.07h${gap}m0-.07v.14" stroke="#65716b" fill="none" stroke-width=".018"/>
     <text x="${x - gap / 2}" y="1.54" font-size=".172">${Math.round(gap * 100)} cm</text>
     <path d="M${aisle} 3.57V2.13m-.1 .13 .1-.13 .1 .13" stroke="#6f756c" stroke-width=".033" fill="none"/>
     <text x="${aisle}" y="3.78">至客厅</text>
-    <text x="8.08" y="1.67">餐桌</text><text x="8.1" y="3.22" font-weight="600">餐厅</text>
+    <text x="${tableX}" y="1.67">餐桌</text><text x="8.1" y="3.22" font-weight="600">餐厅</text>
     <text x="10.88" y="1.47" font-weight="600">厨房</text>
     <text x="10.78" y="3.37">玄关</text>
     <g font-size=".17">
-      <text x="10.26" y=".5">切配 · 159 cm</text>
+      <text x="${left + prep / 2}" y=".5" font-size=".14">切配 ${Math.round(prep * 100)} cm</text>
       <text x="11.38" y=".5">单槽</text>
       <text x="12.18" y=".5">冰箱</text>
       <text x="11.52" y="2.32">装盘</text>

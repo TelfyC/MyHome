@@ -1,3 +1,4 @@
+import { sceneFor } from './scene.js'
 import { enclosure, doorColors } from './kitchen.js'
 
 // Plan coordinates are metres, x to the right and z down the paper.
@@ -32,7 +33,10 @@ export function blocks(plan, doorState, closed = false) {
   })
   plan.doors.forEach((s, i) => {
     id = 'door-' + i
-    opening(s, 0, s[4], 175)
+    if (plan.openFrame?.index === i) {
+      opening(plan.openFrame.frame, 0, s[4], null)
+      line(s, 0, s[4] - 0.04, 175, 0.035)
+    } else opening(s, 0, s[4], 175)
   })
   id = 'glass'
   const kitchen = enclosure(plan, doorState ? doorState === 'closed' : closed)
@@ -68,6 +72,7 @@ export function blocks(plan, doorState, closed = false) {
     for (const s of plan.stacks) opening(s, 0, height - 0.08, null)
   }
 
+  const tableZ = plan.furniture.find(([key]) => key === 'dining-table')?.[2]
   for (const [key, x, z, w, d, low, high] of plan.fixtures ?? []) {
     id = key
     if (/^(supply|return|extract)-/.test(key)) {
@@ -95,7 +100,10 @@ export function blocks(plan, doorState, closed = false) {
       for (const i of [-1, 1])
         for (const j of [-1, 1])
           box(x + i * (w / 2 - 0.055), z + j * (d / 2 - 0.055), 0.052, 0.052, 0, seat - 0.065, 107)
-      if (chair) box(x, z + (key.endsWith('north') ? -1 : 1) * (d / 2 - 0.03), w, 0.06, seat, h, 143)
+      if (chair) {
+        const side = z < tableZ ? -1 : 1
+        box(x, z + side * (d / 2 - 0.03), w, 0.06, seat, h, 143)
+      }
     } else if (key === 'living-sofa') {
       slab(0.08, 0.46, 197)
       box(x + w / 2 - 0.13, z, 0.26, d, 0.46, h, 198)
@@ -149,6 +157,7 @@ export function direction({ eye: [x, z], target: [u, v], fov }, offset = 0) {
 // One horizontal ray per image column. Each rectangle covers an interval
 // of depths. Depth-test the vertical face and exposed top/bottom separately.
 export function project(plan, view, width = 1920, doorState) {
+  plan = sceneFor(plan, view)
   const height = Math.round((width * 2) / 3)
   const pixels = new Uint8ClampedArray(width * height * 4)
   const owners = new Uint16Array(width * height)

@@ -1,3 +1,4 @@
+import { sceneFor } from './scene.js'
 import { enclosure } from './kitchen.js'
 import { direction } from './projection.js'
 
@@ -20,6 +21,13 @@ export function icon(name) {
 }
 
 export function planMap(plan, view) {
+  let swing = ''
+  if (view.openDoor !== undefined) {
+    const [a, b, , end] = plan.doors[view.openDoor]
+    const r = end - b
+    swing = `<path d="M${a} ${end}a${r} ${r} 0 0 1 ${-r} ${-r}" stroke="#926c44" stroke-width=".04" stroke-dasharray=".09 .055" fill="none"/>`
+  }
+  plan = sceneFor(plan, view)
   const [x, z] = view.eye
   // Clip the plan cone at the first wall, door or exterior window at eye level.
   const edges = [
@@ -41,11 +49,12 @@ export function planMap(plan, view) {
   })
   return floorMap(plan, '平面图，绿色扇形表示拍摄方向', `
     <polygon points="${view.eye} ${rays.join(' ')}" fill="#5c9779" opacity=".23"/>
+    ${swing}
     <circle cx="${x}" cy="${z}" r=".28" fill="#265b47" stroke="white" stroke-width=".10"/>
 `, view.closed)
 }
 
-export function floorMap(plan, label, overlay, closed = false) {
+export function floorMap(plan, label, overlay, closed = false, crop) {
   const glass = closed && enclosure(plan, true)
   const lines = (group, width, color) =>
     group
@@ -60,7 +69,7 @@ export function floorMap(plan, label, overlay, closed = false) {
     t = Math.min(...zs) - 0.5
   const w = Math.max(...xs) - l + 0.5,
     h = Math.max(...zs) - t + 0.5
-  return `<svg role="img" aria-label="${label}" viewBox="${l} ${t} ${w} ${h}">
+  return `<svg role="img" aria-label="${label}" viewBox="${crop ?? [l, t, w, h].join(' ')}">
     <polygon points="${plan.outline.join(' ')}" fill="#ffffff"/>
     ${plan.furniture.map(([, x, z, w, d]) => `<rect x="${x - w / 2}" y="${z - d / 2}" width="${w}" height="${d}" rx=".04" fill="#f0ebdf" stroke="#d3cbbc" stroke-width=".035"/>`).join('')}
     ${lines(plan.walls, plan.thickness, '#696a61')}

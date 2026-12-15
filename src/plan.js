@@ -1,3 +1,4 @@
+import { sceneFor } from './scene.js'
 import { blocks } from './projection.js'
 
 export function inside([x, z], outline) {
@@ -67,12 +68,17 @@ export function validate(plan) {
       check(!conflict, '门窗与墙或其他洞口重叠，请在洞口处分段')
     }
   }
-  for (const [id, ...params] of plan.furniture) {
-    unique(id)
+  function checkFurniture([id, ...params]) {
     check(
       numbers(params, 5) && params.slice(2).every((n) => n > 0) && params[4] <= plan.height,
       '请核对家具尺寸 ' + id,
     )
+  }
+  const furnitureIds = new Set()
+  for (const item of plan.furniture) {
+    unique(item[0])
+    checkFurniture(item)
+    furnitureIds.add(item[0])
   }
   if (plan.fixtures !== undefined) {
     check(Array.isArray(plan.fixtures) && plan.fixtures.length <= 300, '请核对 fixtures 数组')
@@ -88,7 +94,7 @@ export function validate(plan) {
     }
   }
   for (const [name, ...point] of plan.labels) check(text(name) && numbers(point, 2), '请核对房间名称和位置')
-  const parts = blocks(plan)
+  const defaultParts = blocks(plan)
   check(plan.views.length, '至少需要一个机位')
   for (const v of plan.views) {
     unique(v.id)
@@ -104,11 +110,24 @@ export function validate(plan) {
         v.fov <= 105,
       '请核对机位参数 ' + v.id,
     )
+    if (v.placements !== undefined) {
+      check(Array.isArray(v.placements) && v.placements.length <= plan.furniture.length, '机位家具格式错误')
+      const available = new Set(furnitureIds)
+      for (const item of v.placements) {
+        check(Array.isArray(item) && available.delete(item[0]), '机位家具标识不存在或重复')
+        checkFurniture(item)
+      }
+    }
+    if (v.openDoor !== undefined) {
+      const door = plan.doors[v.openDoor]
+      check(Number.isInteger(v.openDoor) && door && door[0] === door[2] && door[3] > door[1], '请核对开启的门')
+    }
     const [x, z] = v.eye
     check(
       inside(v.eye, plan.outline) && Math.hypot(x - v.target[0], z - v.target[1]) > 0.05,
       '机位越界或朝向无效 ' + v.id,
     )
+    const parts = v.placements || v.openDoor !== undefined ? blocks(sceneFor(plan, v)) : defaultParts
     const hit = parts.find(
       (b) =>
         x >= b.left && x <= b.right && z >= b.near && z <= b.far && v.level >= b.low && v.level <= b.high,
@@ -140,6 +159,10 @@ export const styles = [
 ]
 
 const details = {
+  across: '桌面长边与窗平行，窗边长凳，近景两椅并排，厨房侧留通道。',
+  arrival: '门扇打开靠右，左侧鞋柜凹位，右侧玻璃移门和餐区，过道直达主卧门。',
+  'master-return': '床上视角，前方衣柜背板，门在右侧过道的侧墙，后方窗户不入画。',
+  'guest-return': '床上视角，左侧书桌，门在衣柜左边，柜门面向床脚。',
   corridor: '走廊望厨房，餐桌在左，入户门在右，厨房转角两面玻璃合拢。',
   dining: '近处是餐桌，向客厅看，左边沙发、右边电视，远端保留收窄的多功能区和两面低窗。',
   wash: '依次为抽屉、洗碗机、窗下单槽、冰箱。左侧保留连续切配台，灶和烟机在背后。',
@@ -150,7 +173,7 @@ const details = {
   guest: '抽屉床在图纸左侧，长桌靠右，保留端窗。不要新增侧窗。',
   master: '睡眠区和衣帽区相连。只有床后端窗，不加侧窗或独立卫浴。',
   study: '电脑桌沿主卧共墙，椅子面向桌面，背后是完整实墙。端窗在镜头背后。',
-  bathroom: '洗衣机和台盆并排，右侧通行，远端是淋浴区和高窗。',
+  bathroom: '台盆旁为下洗上烘的叠放塔，台面在机侧截止，右侧通行，远端是淋浴区和高窗。',
 }
 export function promptFor(view, style, custom, visible) {
   const objects = [...visible]
@@ -166,7 +189,7 @@ export const transcription = `请将所附户型尺寸图转录为一个 JSON �
 name 为户型名，height 层高，thickness 墙厚，outline 为顺序排列的外轮廓点 [x,z] 数组。
 walls 每项 [x1,z1,x2,z2]，在门窗处断开，windows 每项 [x1,z1,x2,z2,窗台高,窗顶高]，doors 每项 [x1,z1,x2,z2,门高]，stacks 为收拢的透明移门段 [x1,z1,x2,z2]。
 furniture 每项 [唯一英文标识,中心x,中心z,宽,深,高]，fixtures 可选，每项 [唯一英文标识,中心x,中心z,宽,深,底高,顶高]，用于吊柜等悬空物件。labels 每项 [房间名,x,z]。
-views 每项 {"id":"living","name":"客厅望向餐厅","eye":[x,z],"target":[x,z],"level":1.4,"fov":80}，可选字段 closed 为布尔值，true 表示两组厨房移门合拢。使用室内实际可站立的机位，优先跨房间视线。标识以英文小写开头，只含小写英文、数字、短横线。`
+views 每项 {"id":"living","name":"客厅望向餐厅","eye":[x,z],"target":[x,z],"level":1.4,"fov":80}，可选字段 closed 为布尔值，true 表示两组厨房移门合拢。可选 placements 数组按 furniture 格式仅在此机位替换同名家具。可选 openDoor 为 doors 中从 0 开始的下标，仅用于从上到下的竖向门，门扇从上端向左打开 90°。使用室内可站立或坐卧的机位，优先跨房间视线。标识以英文小写开头，只含小写英文、数字、短横线。`
 
 export function references(key, prompts) {
   return prompts[key]?.refs ?? []
