@@ -75,12 +75,29 @@ export function blocks(plan, doorState, closed = false) {
   const tableZ = plan.furniture.find(([key]) => key === 'dining-table')?.[2]
   for (const [key, x, z, w, d, low, high] of plan.fixtures ?? []) {
     id = key
+    if (key === 'bath-heater') {
+      box(x, z, w, d, low, high, 212)
+      box(x, z, w * 0.88, d * 0.6, low - 0.008, low, 112)
+      box(x, z + d * 0.39, w * 0.88, d * 0.09, low - 0.008, low, 72)
+      continue
+    }
+    if (key === 'heater-cabinet') {
+      box(x, z, w, d, low, high, 199)
+      for (const y of [low + 0.08, high - 0.08])
+        box(x, z + d/2, w * 0.86, 0.01, y, y + 0.035, 135)
+      continue
+    }
+    if (key === 'robot-dock') {
+      box(x, z, w, d, low + 0.13, high, 213)
+      box(x - w * 0.39, z, w * 0.22, d, low, low + 0.13, 72)
+      continue
+    }
     if (/^(supply|return|extract)-/.test(key)) {
       box(x, z, w, d, low, high, 72)
       box(x, z, w, d, high, height, 224)
       continue
     }
-    box(x, z, w, d, low, high, { hood: 91, hob: 50, sink: 90, monitor: 43, pegboard: 127 }[key] ?? 192)
+    box(x, z, w, d, low, high, { hood: 91, hob: 50, sink: 90, monitor: 43, 'monitor-2': 43, 'pc-1': 67, 'pc-2': 67, pegboard: 127 }[key] ?? 192)
     if (key === 'hood') box(x, z - 0.03, w, 0.46, low, low + 0.24, 45)
   }
   for (const [key, x, z, w, d, h] of plan.furniture) {
@@ -119,15 +136,37 @@ export function blocks(plan, doorState, closed = false) {
     } else if (key === 'tv-console') {
       slab(0.09, h, 150)
       box(x - 0.1, z, 0.055, 1.45, h + 0.08, h + 0.9, 45)
+    } else if (key === 'luggage-cabinet') {
+      slab(0, h, 148)
+      for (const side of [-1, 1])
+        box(x - w/2, z + side*d/4, 0.02, d/2 - 0.012, 0.015, h - 0.02, 176)
     } else if (key.endsWith('-bed')) {
-      slab(0.05, 0.54, 204)
+      for (const i of [-1, 1])
+        for (const j of [-1, 1])
+          box(x + i * (w/2 - 0.09), z + j * (d/2 - 0.08), 0.055, 0.055, 0, 0.15, 137)
+      slab(0.15, 0.27, 156)
+      slab(0.27, 0.54, 204)
       box(x, z + (key === 'guest-bed' ? -1 : 1) * (d / 2 - 0.06), w, 0.12, 0.54, h, 165)
     } else if (key === 'entry-storage') {
-      slab(0, 0.43, 161)
+      slab(0.36, 0.43, 161)
       slab(1.79, h, 194)
-      box(x + w * 0.24, z, w * 0.52, d, 0.43, 1.79, 175)
-      box(x - w * 0.26, z + 0.15, w * 0.48, 0.035, 0.43, 1.79, 135)
-    } else if (key === 'guest-chair' || key === 'gaming-chair') {
+      const seat = w * 75 / 155
+      box(x + seat / 2, z, w - seat, d, 0, 1.79, 175)
+      box(x - (w - seat) / 2, z + 0.15, seat, 0.035, 0, 1.79, 135)
+    } else if (key === 'coffee-sideboard') {
+      // Keep the window bay open all the way down to the floor.
+      const bay = 0.55, end = z - d/2, span = (d - bay)/2
+      slab(h - 0.04, h, 211)
+      box(x, end + 0.01, w, 0.02, 0, h - 0.04, 168)
+      box(x, z + bay/2, w, d - bay, 0, h - 0.04, 95)
+      for (const i of [0.5, 1.5])
+        box(x + w/2, end + bay + i*span, 0.02, span - 0.012, 0.055, h - 0.04, 168)
+    } else if (key === 'nook-bench') {
+      slab(0, h - 0.08, 95)
+      for (const side of [-1, 1])
+        box(x + side*w/4, z - d/2, w/2 - 0.012, 0.02, 0.035, h - 0.08, 168)
+      slab(h - 0.08, h, 211)
+    } else if (key === 'guest-chair' || key.startsWith('gaming-chair')) {
       slab(0.38, 0.47, 122)
       box(x + (key === 'guest-chair' ? -1 : 1) * (w / 2 - 0.05), z, 0.1, d, 0.47, h, 116)
       box(x, z, 0.11, 0.11, 0, 0.38, 75)
@@ -139,8 +178,8 @@ export function blocks(plan, doorState, closed = false) {
       for (const side of [-1, 0, 1]) box(x + side * (w / 2 - 0.02), z + d / 2, 0.033, 0.035, 0.04, h, 66)
       box(x, z + d / 2, w, 0.035, h - 0.03, h, 66)
     } else {
-      slab(0, key.includes('counter') || key === 'coffee-sideboard' ? h - 0.04 : h, 169)
-      if (key.includes('counter') || key === 'coffee-sideboard') slab(h - 0.04, h + 0.01, 211)
+      slab(0, key.includes('counter') ? h - 0.04 : h, 169)
+      if (key.includes('counter')) slab(h - 0.04, h + 0.01, 211)
     }
   }
   return parts

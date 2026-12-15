@@ -1,4 +1,5 @@
 import { showMasterDoor, showWardrobe } from './wardrobe.js'
+import { showStorage } from './storage-views.js'
 import { sceneFor } from './scene.js'
 import { showServices } from './service-panel.js'
 import { design, kitchenNote } from './design.js'
@@ -99,19 +100,25 @@ const relatedViews = [
   ['entry', 'arrival'],
   ['master', 'master-return', 'closet'],
   ['guest', 'guest-return'],
+  ['study', 'study-entry'],
 ]
 
 function relatedActions() {
   const bar = $('related')
   bar.replaceChildren()
   const group = relatedViews.find(ids => ids.includes(view.id))
-  if (plan !== home || !group) return
+  if (plan !== home) return
   function action(text, click) {
     const button = document.createElement('button')
     button.textContent = text
     button.onclick = click
     bar.append(button)
   }
+  if (['wash', 'wok', 'kitchen', 'across', 'bathroom'].includes(view.id))
+    action('全屋热水与流量试算', () => showServices(home, modal, download, 'water'))
+  if (['study', 'study-entry'].includes(view.id)) action('查看行李柜', () => openStorage('luggage'))
+  if (['kitchen', 'across'].includes(view.id)) action('查看餐边柜与扫地机', () => openStorage('bar'))
+  if (!group) return
   for (const id of group) {
     if (id === view.id) continue
     const index = plan.views.findIndex(v => v.id === id)
@@ -147,6 +154,16 @@ function selectView(index) {
   render()
 }
 $('services').onclick = () => showServices(home, modal, download)
+function openStorage(area) {
+  showStorage(view, style, presets, modal, area, (id, finish) => {
+    dialog.close()
+    style = finish
+    mode = 'single'
+    selectView(plan.views.findIndex(v => v.id === id))
+    $('stage').scrollIntoView({ block: 'nearest' })
+  })
+}
+$('storage').onclick = () => openStorage()
 $('tour').onclick = () => {
   const pictures = plan.views.map((v) => {
     const id = v.id + '-' + style.id
@@ -313,7 +330,9 @@ function render() {
         ? '对照墙角、门窗和家具轮廓，检查位置偏差。'
         : uploads.has(key(style))
           ? '本地导入 · 请核对空间结构。'
-          : style.brief
+          : view.id === 'bathroom' && presets.includes(style)
+            ? '洗漱、洗烘和淋浴区地面通铺浅暖灰哑光砖'
+            : style.brief
   // Preserve keyboard focus and click targets while loading another shot.
   const list = $('styles')
   styles.forEach((s, i) => {
@@ -462,6 +481,9 @@ try {
 }
 function openLink() {
   if (plan !== home) return
+  if (location.hash === '#storage' || location.hash.startsWith('#storage-'))
+    return openStorage(location.hash.slice('#storage-'.length))
+  if (location.hash === '#water') return showServices(home, modal, download, 'water')
   if (location.hash === '#services') return $('services').click()
   const index = plan.views.findIndex((v) => location.hash === '#' + v.id)
   if (index >= 0 || location.hash === '#tour') {

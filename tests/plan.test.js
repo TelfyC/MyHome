@@ -1,7 +1,8 @@
+import { hotFlow } from '../src/hot-water.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { project, direction } from '../src/projection.js'
+import { blocks, project, direction } from '../src/projection.js'
 import { layers, total, schedule } from '../src/services.js'
 import { sceneFor } from '../src/scene.js'
 import { capacity, wardrobes } from '../src/wardrobe.js'
@@ -104,7 +105,7 @@ test('各机位可独立投影，样图齐全且原图分辨率与画幅合格',
       .map((id) => id + '.png')
       .sort(),
   )
-  assert.equal(plan.views.length, 17)
+  assert.equal(plan.views.length, 18)
   assert.equal(Object.keys(prompts).length, plan.views.length * styles.length)
   for (const { id: scene } of plan.views)
     for (const style of styles) {
@@ -172,7 +173,7 @@ test('洗切、爆炒分列两边，烟机留在固定玻璃旁的实墙范围�
   const item = (id) => [...plan.fixtures, ...plan.furniture].find(([key]) => key === id)
   const wash = visible('wash'),
     wok = visible('wok')
-  for (const id of ['refrigerator', 'sink', 'tap', 'pantry', 'north-counter']) assert.ok(wash.has(id), id)
+  for (const id of ['refrigerator', 'sink', 'tap', 'heater-cabinet', 'north-counter']) assert.ok(wash.has(id), id)
   for (const id of ['hob', 'hood', 'south-cook-counter', 'window-4'])
     assert.ok(wok.has(id) && !wash.has(id), id)
   const [, x, z, w, d] = item('north-counter')
@@ -196,8 +197,9 @@ test('卧室、衣帽区、电竞和卫浴各有独立有效视角，旧版不�
     master: ['master-bed', 'window-7'],
     closet: ['master-wardrobe', 'dressing-mirror'],
     guest: ['guest-bed', 'guest-desk', 'guest-chair', 'guest-shelf'],
-    study: ['monitor', 'gaming-chair', 'gaming-desk', 'display-cabinet'],
-    bathroom: ['mirror-cabinet', 'toilet', 'washer', 'dryer', 'shower', 'basin'],
+    study: ['monitor', 'gaming-chair', 'gaming-desk', 'display-cabinet', 'supply-cabinet', 'monitor-2', 'gaming-chair-2', 'pc-1', 'pc-2'],
+    'study-entry': ['monitor', 'monitor-2', 'gaming-chair', 'gaming-chair-2', 'gaming-desk', 'window-8', 'luggage-cabinet'],
+    bathroom: ['mirror-cabinet', 'toilet', 'washer', 'dryer', 'shower', 'basin', 'bath-heater'],
   })) {
     const shot = visible(id)
     for (const item of items) assert.ok(shot.has(item), id + ' ' + item)
@@ -291,5 +293,92 @@ test('洗烘塔同占地，单独预留两个电源且移除旧吊柜', () => {
   assert.ok(dryer[5] > washer[5] && dryer[6] < plan.height)
   assert.ok(!plan.fixtures.some(([id]) => id === 'laundry-cabinet'))
   assert.equal(layers.power.points.find(p => p[4] === '洗烘塔侧方')[3], 2)
-  assert.equal(total(layers.power), 69)
+  assert.equal(total(layers.power), 71)
+})
+
+test('双人桌两台主机分居两端，座位、屏幕及点位一一对应，储物柜避开门和灯控', () => {
+  const furniture = id => plan.furniture.find(([key]) => key === id)
+  const fixture = id => plan.fixtures.find(([key]) => key === id)
+  const [, x, z, w, d] = furniture('supply-cabinet')
+  const [, cabinetX, , cabinetWidth] = furniture('display-cabinet')
+  assert.deepEqual([cabinetWidth, w, d], [0.8, 0.5, 0.5])
+  assert.ok(Math.abs(x - w/2 - (cabinetX + cabinetWidth/2)) < 1e-6)
+  const light = layers.light.points.find(([room]) => room === '电竞房')
+  assert.ok(x + w/2 < light[1] && light[1] < plan.doors[3][0])
+  assert.ok(!fixture('floor-washer') && !furniture('cleaning-bay'))
+  const [, tx, tz, tw, td, height] = furniture('gaming-desk')
+  assert.deepEqual([td, tw], [2.6, 0.75])
+  assert.ok(tz - td/2 > z + d/2 && tz + td/2 < 8.79 - plan.thickness/2)
+  for (const i of [1, 2]) {
+    const suffix = i === 1 ? '' : '-2'
+    const [, , seat, , depth] = furniture('gaming-chair' + suffix)
+    const [, px, pz, pw, pd, , top] = fixture('pc-' + i)
+    assert.ok(Math.abs(px - tx) + pw/2 < tw/2 && Math.abs(pz - tz) + pd/2 < td/2)
+    assert.ok(Math.abs(pz - seat) > (pd + depth)/2 && top < height - 0.065)
+    assert.ok(i === 1 ? pz < seat && seat < tz : pz > seat && seat > tz)
+    assert.equal(fixture('monitor' + suffix)[2], seat)
+    for (const [layer, count] of [[layers.power, 5], [layers.data, 2]])
+      assert.ok(layer.points.some(([room, , location, n]) => room === '电竞房' && location === seat && n === count))
+  }
+})
+
+test('餐边柜靠窗格容纳扫地机并有独立电源，横纵餐桌都不挡回充', () => {
+  const [, x, z, w, d, h] = plan.furniture.find(([id]) => id === 'coffee-sideboard')
+  const [, dx, dz, dw, dd, , dh] = plan.fixtures.find(([id]) => id === 'robot-dock')
+  assert.ok(Math.abs(dx - x) + dw/2 < w/2 && dh < h - 0.04)
+  assert.ok(dz - dd/2 > z - d/2 && dz + dd/2 < z - d/2 + 0.55)
+  const power = layers.power.points.filter(p => p[4].includes('扫地机'))
+  assert.equal(power.length, 1)
+  assert.equal(power[0][0], '餐厅')
+  assert.ok(Math.abs(power[0][2] - dz) < 0.275 && power[0][3] === 1)
+  for (const id of ['kitchen', 'across']) {
+    const scene = sceneFor(plan, view(id))
+    for (const [key, , cz, , depth] of scene.furniture.filter(([k]) => k.startsWith('dining-')))
+      assert.ok(cz - depth/2 > dz + 0.275, key)
+  }
+})
+
+test('新主柜一长三短，次卧不计入。卫生间提示统一通铺灰砖', () => {
+  assert.deepEqual(capacity(wardrobes.master.bays, 4), { long: 14, short: 39 })
+  assert.deepEqual(capacity(wardrobes.guest.bays, 4), { long: 20, short: 20 })
+  for (const style of styles) {
+    const prompt = prompts['bathroom-' + style.id].prompt
+    assert.match(prompt, /通铺同款浅暖灰哑光方砖/)
+    assert.doesNotMatch(prompt, /橡木直铺|人字拼|深柚木地板/)
+  }
+})
+
+test('行李柜独立落在电竞房实墙边，双卧床脚间无收纳箱', () => {
+  const [, x, z, w, d, h] = plan.furniture.find(([id]) => id === 'luggage-cabinet')
+  const [, tx, , tw] = plan.furniture.find(([id]) => id === 'gaming-desk')
+  const [, cx, , cw] = plan.furniture.find(([id]) => id === 'gaming-chair-2')
+  assert.deepEqual([d, w, h], [1.2, 0.42, 0.84])
+  assert.equal(Math.round((x - w / 2 - tx - tw / 2) * 100), 153)
+  assert.equal(Math.round((x - w / 2 - cx - cw / 2) * 100), 78)
+  assert.equal(Math.round((8.79 - plan.thickness / 2 - z - d / 2) * 100), 15)
+  for (const room of ['master', 'guest']) {
+    const pieces = blocks(plan).filter(part => part.id === room + '-bed' && part.low < 0.15)
+    assert.equal(pieces.length, 4)
+    assert.ok(pieces.every(part => part.right - part.left < 0.1))
+  }
+})
+
+test('一台热水器供三处，浴霸避开隔断，冷热负荷可试算', () => {
+  const fixture = id => plan.fixtures.find(([key]) => key === id)
+  const [, hx, hz, hw] = fixture('gas-heater')
+  const [, x, z, w, d, bottom, top] = fixture('heater-cabinet')
+  const [, , , , depth, low, high] = fixture('gas-heater')
+  assert.ok(Math.abs(hx - x) + hw/2 < w/2 && Math.abs(hz - z) + depth/2 < d/2)
+  assert.ok(bottom < low && high < top)
+  assert.ok(x - w/2 > plan.stacks[0][0] + plan.thickness/2 && x + w/2 < plan.windows[3][0])
+  assert.ok(hx - hw / 2 > plan.stacks[0][0] + plan.thickness / 2)
+  assert.ok(hx + hw / 2 < plan.windows[3][0])
+  assert.ok(!fixture('pantry') && !fixture('extract-bath'))
+  const [, , bz, , bd] = fixture('bath-heater')
+  const [, , sz, , sd] = plan.furniture.find(([id]) => id === 'shower')
+  assert.ok(bz - bd / 2 > sz + sd / 2)
+  assert.equal(layers.water.points.length, 4)
+  assert.deepEqual(layers.water.points[0].slice(1, 3), [hx, hz])
+  assert.equal(hotFlow(18, 10), 15)
+  assert.ok(hotFlow(16, 5) < 12 && hotFlow(18, 5) > 12)
 })

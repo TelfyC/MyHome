@@ -8,9 +8,9 @@ export const wardrobes = {
     bays: [
       { width: 60, zones: [['长挂', 164], ['抽屉', 44]] },
       { width: 58, zones: [['短挂', 104], ['短挂', 104]] },
-      { width: 56, zones: [['叠放', 52], ['叠放', 52], ['叠放', 52], ['抽屉', 52]] },
+      { width: 56, zones: [['短挂', 104], ['叠放', 52], ['抽屉', 52]] },
     ],
-    access: '主柜从衣帽区取衣，床尾只见柜背。另有 132 × 48 cm 浅柜，含穿衣镜、配饰抽和叠放区，不计入挂衣数。',
+    access: '中间两根短杆各用一根，右列加一根共用短杆。叠衣和床单分放在右下格、132 × 48 cm 镜台浅柜，浅柜不计入挂衣数。',
     clearance: '床尾到柜背约 78 cm。主卧门洞按 90 cm 居中，两端各留约 6.5 cm 实墙收口。图中为门洞宽，门套与开启净宽需实测。',
   },
   guest: {
@@ -19,7 +19,7 @@ export const wardrobes = {
       { width: 85, zones: [['长挂', 160], ['抽屉', 46]] },
       { width: 85, zones: [['短挂', 106], ['叠放', 50], ['抽屉', 50]] },
     ],
-    access: '衣柜在床脚，面对床开启。被褥可放顶柜，床下抽屉补充换季收纳。床和长桌之间不再加柜。',
+    access: '衣柜和长桌都留给未来的孩子。顶柜收被褥，低层放日用衣物和玩具筐，床底留空方便清扫。挂衣量单独计算。',
     clearance: '床尾到柜前约 55 cm，采用推拉门。下部抽屉先核对可拉出深度，必要时改成搁板或抽拉篮。',
   },
 }
@@ -110,7 +110,7 @@ export function showWardrobe(plan, id, modal) {
   const spacing = document.getElementById('spacing')
   function refresh() {
     const { long, short } = capacity(bays, Number(spacing.value))
-    document.getElementById('estimate').textContent = `长挂约 ${long} 件　短挂约 ${short} 件`
+    document.getElementById('estimate').textContent = `长挂约 ${long} 件　短挂约 ${short} 件　合计约 ${long + short} 件`
   }
   spacing.onchange = refresh
   refresh()

@@ -1,3 +1,4 @@
+import { waterPath, waterSizing } from './hot-water.js'
 import { layers, schedule, total } from './services.js'
 import { floorMap } from './ui.js'
 
@@ -8,6 +9,7 @@ function markerColor([, , , , place]) {
 }
 
 function pointMap(plan, points) {
+  const water = points === layers.water.points
   const arrows = points.map(([, x, z, , , , target]) => target ?
     `<path d="M${x} ${z} L${target.join(' ')}" stroke="var(--ink)" stroke-width=".065" marker-end="url(#flow)"/>` : '')
   const pins = points.map((p, i) => `
@@ -19,10 +21,10 @@ function pointMap(plan, points) {
   return floorMap(plan, '全屋点位示意图，编号对应下方清单', `
     <defs><marker id="flow" orient="auto" markerWidth="5" markerHeight="6" refX="4" refY="3">
       <path d="M0 0 L5 3 L0 6Z" fill="var(--ink)"/></marker></defs>
-    ${arrows.join('')}${pins.join('')}`, true)
+    ${water ? waterPath(points) : arrows.join('')}${pins.join('')}`, true, water ? '4.94 -1.23 8 5.52' : undefined)
 }
 
-export function showServices(plan, modal, download) {
+export function showServices(plan, modal, download, initial = 'power') {
   modal('全屋点位 · 方案核对', `
     <div id="layers">${Object.entries(layers).map(([id, l]) =>
       `<button data-layer="${id}">${l.title}<small>${total(l)} ${l.unit}</small></button>`).join('')}</div>
@@ -34,6 +36,7 @@ export function showServices(plan, modal, download) {
         <div id="points"></div>
         <div id="selection" aria-live="polite"></div>
       </div>
+      <div id="waterSizing" hidden></div>
       <div>
         <p id="serviceNote"></p>
         <div id="schedule"></div>
@@ -43,8 +46,10 @@ export function showServices(plan, modal, download) {
       <button class="primary" id="exportPoints">导出全屋清单 CSV</button></div>`, 'services')
   const byId = id => document.getElementById(id)
   const list = byId('schedule')
+  waterSizing(byId('waterSizing'))
   const tabs = byId('layers').querySelectorAll('button')
   function draw(key) {
+    byId('waterSizing').hidden = key !== 'water'
     const { color, note, points, unit } = layers[key]
     byId('content').querySelector('.service-grid').style.setProperty('--ink', color)
     tabs.forEach(tab => tab.setAttribute('aria-pressed', tab.dataset.layer === key))
@@ -84,5 +89,5 @@ export function showServices(plan, modal, download) {
   tabs.forEach(tab => tab.onclick = () => draw(tab.dataset.layer))
   byId('exportPoints').onclick = () =>
     download('data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + schedule()), '栖光-全屋点位.csv')
-  draw('power')
+  draw(initial)
 }
