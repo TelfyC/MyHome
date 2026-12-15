@@ -1,0 +1,100 @@
+.idea-actions { gap: 7px; }
+#materials {
+  color: #774525;
+  background: #f2e6d7;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+#materials:hover { background: #ebd9c4; }
+.material-dialog { width: min(1080px, 96vw); }
+.mat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 34fr) minmax(0, 61fr);
+  gap: 28px;
+  align-items: start;
+}
+.mat-preview { position: sticky; top: 90px; }
+.mat-layout button { padding: 7px 5px; font-size: 13px; }
+.mat-preview .modes button { flex: 1; }
+#matSample { margin: 16px 0; }
+#matSample img {
+  display: block;
+  width: 100%;
+  border-radius: 10px 10px 0 0;
+  aspect-ratio: 3 / 2;
+}
+.mat-swatches { display: flex; border-radius: 0 0 10px 10px; overflow: hidden; }
+.mat-swatches i { flex: 1; height: 18px; }
+#matSample h3 { font-size: 17px; margin: 16px 0 5px; }
+#matSample p, .mat-guide p { margin: 4px 0; }
+#exportMaterials { width: 100%; padding: 10px; font-size: 14px; }
+.mat-layout small { display: block; color: #69716b; line-height: 1.65; margin-top: 12px; }
+.mat-sections, #matRooms, #matTopics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.mat-sections { border-bottom: 1px solid var(--line); margin-bottom: 15px; }
+.mat-sections button { font-weight: 550; font-size: 15px; color: #636d65; padding: 9px 0; }
+.mat-sections [aria-pressed=true] {
+  border-radius: 0;
+  color: var(--green);
+  box-shadow: inset 0 -3px var(--green);
+}
+#matRooms { grid-template-columns: repeat(6, 1fr); margin-bottom: 15px; }
+#matRooms button, #matTopics button { background: #f4f3ee; }
+#matRooms [aria-pressed=true], #matTopics [aria-pressed=true] { background: var(--green); color: #fff; }
+.mat-item, #matList article {
+  border: 1px solid var(--line);
+  padding: 0 16px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.mat-item[open] { border-color: #bcccc0; background: #fafbf8; }
+.mat-item summary { list-style: none; position: relative; padding: 14px 24px 14px 0; margin: 0; }
+.mat-item summary::-webkit-details-marker { display: none; }
+.mat-item summary::after { content: '＋'; position: absolute; top: 10px; right: 0; font-size: 20px; }
+.mat-item[open] summary::after { content: '−'; }
+.mat-item strong, #matList h3 { font-size: 16px; color: var(--green); }
+.mat-item summary span { display: block; color: #313a33; line-height: 1.65; margin-top: 3px; }
+.mat-item dl {
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.mat-item dt { color: var(--green); font-weight: 600; }
+.mat-item dt:first-child, .mat-item dt:first-child + dd { color: #87481f; }
+.mat-item dd { margin: 0; }
+.mat-refs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; padding-bottom: 14px; }
+.mat-refs a { font-size: 12px; margin: 0; text-underline-offset: 3px; }
+#matList article { padding: 12px 16px; }
+#matList h3 { margin: 0; }
+#matList article .mat-refs { padding-bottom: 0; }
+#matList > p { margin: 12px 0; }
+@media (max-height: 730px) {
+  .mat-preview { position: static; }
+}
+@media (max-width: 800px) {
+  .mat-layout { grid-template-columns: 100%; gap: 14px; }
+  .mat-preview { position: static; }
+  #matSample { display: grid; grid-template-columns: 32% 1fr; gap: 10px; margin: 12px 0; }
+  #matSample h3 { font-size: 14px; margin: 0; }
+  #matSample p { font-size: 12px; line-height: 1.55; }
+  .mat-swatches i { height: 12px; }
+  #exportMaterials { padding: 6px; font-size: 13px; }
+  .mat-layout small { font-size: 12px; margin-top: 6px; }
+  .mat-sections button { font-size: 14px; }
+  .mat-item { padding: 0 12px; }
+  .mat-item dl { gap: 8px; font-size: 13px; }
+  .mat-sections, #matRooms, #matTopics { margin-bottom: 10px; }
+}
+@media (max-width: 520px) {
+  #matRooms { grid-template-columns: repeat(3, 1fr); }
+  #matRooms button, #matTopics button { padding: 5px; }
+  .idea-actions button { gap: 4px; }
+  #materials, #storage { padding: 6px 8px; }
+}
+@media (max-width: 355px) {
+  .idea-actions svg { display: none; }
+}

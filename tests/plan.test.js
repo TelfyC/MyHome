@@ -382,3 +382,25 @@ test('一台热水器供三处，浴霸避开隔断，冷热负荷可试算', ()
   assert.equal(hotFlow(18, 10), 15)
   assert.ok(hotFlow(16, 5) < 12 && hotFlow(18, 5) > 12)
 })
+
+test('主卧床头移到无窗实墙，镜面沿主柜布置且与门垂直', () => {
+  const [, x, z, w, d] = plan.furniture.find(([id]) => id === 'master-bed')
+  const [, cx, cz, cw, cd] = plan.furniture.find(([id]) => id === 'master-wardrobe')
+  const [, mx, mz, mw, md] = plan.fixtures.find(([id]) => id === 'dressing-mirror')
+  const cm = m => Math.round(m * 1000) / 10
+  const wall = plan.thickness / 2
+  assert.equal(cm(x - w/2), 2)
+  assert.equal(cm(3.36 - wall - x - w/2), 108)
+  assert.equal(cm(z - d/2 - cz - cd/2), 72.5)
+  assert.equal(cm(plan.windows[7][1] - wall - z - d/2), 72.5)
+  const head = blocks(plan).find(part => part.id === 'master-bed' && part.low === 0.54)
+  assert.ok(head.right < 0.2 && head.far - head.near > 1.8)
+  const [a, , b] = plan.doors[2]
+  assert.ok(a === b && mw > md && Math.abs(mx - cx) + mw/2 < cw/2)
+  assert.equal(cm(cz - cd/2 - mz), 2)
+  for (const layer of [layers.power, layers.light]) {
+    const points = layer.points.filter(([room, , , , name]) => room === '主卧' && name.includes('床头'))
+    assert.equal(points.length, 2)
+    assert.ok(points.every(([, px, pz]) => px < 0.25 && Math.abs(pz - z) > d/2))
+  }
+})

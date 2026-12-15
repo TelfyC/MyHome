@@ -1,5 +1,7 @@
 import { showMasterDoor, showWardrobe } from './wardrobe.js'
 import { showStorage } from './storage-views.js'
+import { showKitchenReview } from './kitchen-panel.js'
+import { showMaterials } from './material-panel.js'
 import { sceneFor } from './scene.js'
 import { showServices } from './service-panel.js'
 import { design, kitchenNote } from './design.js'
@@ -114,6 +116,8 @@ function relatedActions() {
     button.onclick = click
     bar.append(button)
   }
+  if (['wash', 'wok', 'kitchen', 'across', 'corridor', 'dining'].includes(view.id))
+    action('厨房动线与收纳', () => showKitchenReview(home, style, modal))
   if (['wash', 'wok', 'kitchen', 'across', 'bathroom'].includes(view.id))
     action('全屋热水与流量试算', () => showServices(home, modal, download, 'water'))
   if (['study', 'study-entry'].includes(view.id)) action('查看行李柜', () => openStorage('luggage'))
@@ -126,7 +130,7 @@ function relatedActions() {
   }
   if (['master', 'guest'].includes(group[0]))
     action('查看柜内分区与容量', () => showWardrobe(home, group[0], modal))
-  if (group[0] === 'master') action('核对主卧门洞', () => showMasterDoor(home, modal))
+  if (group[0] === 'master') action('核对主卧门洞、床与镜子', () => showMasterDoor(home, modal))
 }
 
 function selectView(index) {
@@ -164,6 +168,7 @@ function openStorage(area) {
   })
 }
 $('storage').onclick = () => openStorage()
+$('materials').onclick = () => showMaterials(view.id, style, modal, download)
 $('tour').onclick = () => {
   const pictures = plan.views.map((v) => {
     const id = v.id + '-' + style.id
@@ -481,6 +486,8 @@ try {
 }
 function openLink() {
   if (plan !== home) return
+  if (location.hash === '#kitchen-review') return showKitchenReview(home, style, modal)
+  if (location.hash === '#materials') return $('materials').click()
   if (location.hash === '#storage' || location.hash.startsWith('#storage-'))
     return openStorage(location.hash.slice('#storage-'.length))
   if (location.hash === '#water') return showServices(home, modal, download, 'water')

@@ -3,6 +3,7 @@ import { enclosure } from './kitchen.js'
 import { direction } from './projection.js'
 
 const icons = {
+  samples: 'M3 3h6v15a3 3 0 0 1-6 0ZM9 10l6-6 5 5-11 11m6-6h6v7H6m0-3h.01',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
   down: 'M5 9l7 7 7-7',

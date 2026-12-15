@@ -10,8 +10,8 @@ export const wardrobes = {
       { width: 58, zones: [['短挂', 104], ['短挂', 104]] },
       { width: 56, zones: [['短挂', 104], ['叠放', 52], ['抽屉', 52]] },
     ],
-    access: '中间两根短杆各用一根，右列加一根共用短杆。叠衣和床单分放在右下格、132 × 48 cm 镜台浅柜，浅柜不计入挂衣数。',
-    clearance: '床尾到柜背约 78 cm。主卧门洞按 90 cm 居中，两端各留约 6.5 cm 实墙收口。图中为门洞宽，门套与开启净宽需实测。',
+    access: '中间两根短杆各用一根，右列加一根共用短杆。叠衣和床单分放在右下格、132 × 48 cm 配饰浅柜，浅柜不计入挂衣数。',
+    clearance: '床侧到柜背约 72.5 cm，床尾到对墙约 108 cm。穿衣镜在主柜中间移门，移动时保持与主卧门垂直。主卧门洞按 90 cm 居中，两端各留约 6.5 cm 实墙收口。图中为门洞宽，门套与开启净宽需实测。',
   },
   guest: {
     room: '次卧',
@@ -40,21 +40,36 @@ export function capacity(bays, spacing) {
 export function showMasterDoor(plan, modal) {
   const [x, top, , bottom] = plan.doors[2]
   const span = Math.round((bottom - top) * 100)
-  const map = floorMap({ ...plan, labels: [] }, '主卧门洞、两端墙垛和衣帽区平面', `
+  const [, bx, bz, bw, bd] = plan.furniture.find(([id]) => id === 'master-bed')
+  const [, mx, mz, mw] = plan.fixtures.find(([id]) => id === 'dressing-mirror')
+  const map = floorMap({ ...plan, labels: [] }, '主卧门洞、床头实墙、镜面朝向与衣帽区平面', `
     <g fill="#34453d" font-size=".145" text-anchor="middle">
       <text x="1.39" y="5.85">主柜 · 取衣面朝衣帽区</text>
-      <text x="1.39" y="6.32">柜背朝床</text>
-      <text transform="translate(.3 4.87) rotate(-90)">镜台浅柜</text>
-      <text x="1.4" y="4.84">衣帽区</text>
+      <text x="1.39" y="6.48">床侧约 72.5 cm</text>
+      <path d="M${mx-mw/2} ${mz}h${mw}" stroke="#296787" stroke-width=".06"/>
+      <path d="M${mx} ${mz}v-1.17l-.08 .11m.08-.11 .08 .11" stroke="#296787" stroke-width=".025" fill="none"/>
+      <text x=".96" y="5.25" fill="#296787">穿衣镜</text>
+      <path d="M${bx-bw/2+.07} ${bz-bd/2}v${bd}" stroke="#996b44" stroke-width=".115"/>
+      <g fill="#fffdfa" stroke="#c7b8a6" stroke-width=".016">
+        <rect x=".24" y="6.95" width=".41" height=".68" rx=".08"/>
+        <rect x=".24" y="7.9" width=".41" height=".68" rx=".08"/>
+      </g>
+      <text x="1.38" y="7.72">床头靠左墙</text>
+      <text x="1.38" y="7.98">床下留空</text>
+      <text x="1.43" y="9.17">窗侧约 72.5 cm</text>
+      <text x="2.71" y="7.72">床尾</text>
+      <text x="2.71" y="7.98">108 cm</text>
+      <text transform="translate(.3 4.87) rotate(-90)">配饰浅柜</text>
+      <text x="1.91" y="4.84">衣帽区</text>
       <text x="3.58" y="4.63">过道</text>
       <text x="2.43" y="4.6" fill="#007d79">${span} cm</text>
       <path d="M${x} ${top}V${bottom}" stroke="#007d79" stroke-width=".065"/>
       <path d="M${x-.11} ${top}h.22M${x-.11} ${bottom}h.22" stroke="#a65321" stroke-width=".045"/>
       <path d="M2.58 6.28V5.12l-.12 .15m.12-.15 .12 .15" stroke="#007d79" stroke-width=".032" fill="none"/>
       <text x="2.78" y="6.49">从床边进入</text>
-    </g>`, false, '-.23 3.73 4.37 2.92')
-  modal('主卧 · 门洞与衣帽区', `<div class="large-map">${map}</div>
-    <p>绿色门线两端的棕色短线是门框位置。上端接次卧横墙，下端补齐到电竞房转角。两侧横墙之间净距约 103 cm，门洞居中后两端各留约 6.5 cm 墙垛。</p>
+    </g>`, false, '-.23 3.73 4.13 6.04')
+  modal('主卧 · 门洞与衣帽区', `<div class="large-map master-layout">${map}</div>
+    <p>棕色床头靠实墙，蓝色箭头指向镜面朝向的内墙，原浅柜处挂画。绿色门线两端的棕色短线是门框位置。上端接次卧横墙，下端补齐到电竞房转角。两侧横墙之间净距约 103 cm，门洞居中后两端各留约 6.5 cm 墙垛。</p>
     <small>门洞宽度尚未扣除门框。门套、开关位置与门扇开向需现场确认。</small>`)
 }
 

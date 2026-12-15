@@ -87,6 +87,11 @@ export function blocks(plan, doorState, closed = false) {
         box(x, z + d/2, w * 0.86, 0.01, y, y + 0.035, 135)
       continue
     }
+    if (key === 'microwave') {
+      box(x, z, w, d, low, high, 212)
+      box(x + w/2, z + d*0.08, 0.008, d*0.71, low + 0.03, high - 0.03, 53)
+      continue
+    }
     if (key === 'robot-dock') {
       box(x, z, w, d, low + 0.13, high, 213)
       box(x - w * 0.39, z, w * 0.22, d, low, low + 0.13, 72)
@@ -146,7 +151,8 @@ export function blocks(plan, doorState, closed = false) {
           box(x + i * (w/2 - 0.09), z + j * (d/2 - 0.08), 0.055, 0.055, 0, 0.15, 137)
       slab(0.15, 0.27, 156)
       slab(0.27, 0.54, 204)
-      box(x, z + (key === 'guest-bed' ? -1 : 1) * (d / 2 - 0.06), w, 0.12, 0.54, h, 165)
+      if (key === 'master-bed' && w > d) box(x - w/2 + 0.06, z, 0.12, d, 0.54, h, 165)
+      else box(x, z + (key === 'guest-bed' ? -1 : 1) * (d / 2 - 0.06), w, 0.12, 0.54, h, 165)
     } else if (key === 'entry-storage') {
       slab(0.36, 0.43, 161)
       slab(1.79, h, 194)

@@ -1,0 +1,40 @@
+.cook-dialog { width: min(985px, 96vw); }
+.cook-dialog small { color: #5c665e; line-height: 1.65; }
+.cook-dialog a { font-size: inherit; }
+.cook-modes { display: flex; background: #f2f1ec; border-radius: 10px; padding: 4px; gap: 3px; }
+.cook-modes button { flex: 1; padding: 8px 4px; }
+.cook-modes button[aria-pressed=true], .cook-bays button[aria-pressed=true] {
+  background: var(--green);
+  color: white;
+}
+#kitchenReview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 18px;
+}
+#kitchenReview img, #fridgeMap svg { display: block; width: 100%; border-radius: 12px; background: #faf8f3; }
+#kitchenReview img { aspect-ratio: 3/2; margin-bottom: 12px; }
+#kitchenReview h3 { margin: 0 0 10px; color: var(--green); font-size: 18px; }
+#kitchenReview label { display: block; margin: 12px 0; font-size: 14px; }
+#kitchenReview label output { float: right; color: var(--green); font-weight: 600; }
+#kitchenReview input { display: block; width: 100%; margin: 8px 0; }
+.cook-result { display: block; border-radius: 10px; background: #fcf1df; color: #82461d; padding: 12px 14px; font-size: 14px; line-height: 1.65; }
+.cook-wide { grid-column: 1 / -1; }
+.cook-wide h4 { margin: 12px 0 6px; font-size: 14px; }
+.cook-bays { display: grid; gap: 3px; }
+.cook-bays button { flex-direction: column; background: #f2eadd; padding: 10px 0; gap: 0; }
+.cook-bays strong { font-size: 18px; }
+#kitchenReview table { border-collapse: collapse; width: 100%; font-size: 14px; text-align: left; }
+#kitchenReview th { background: #eff4ef; color: var(--green); }
+#kitchenReview :is(th,td) { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) {
+  #kitchenReview { grid-template-columns: 100%; gap: 14px; margin-top: 12px; }
+  .cook-modes button { padding: 8px 1px; font-size: 12px; }
+  #fridgeMap svg { max-height: 34dvh; }
+  #kitchenReview h3 { font-size: 16px; }
+  .cook-bays button { font-size: 12px; }
+}
+@media (max-width: 370px) {
+  #kitchenReview .cook-modes { display: grid; grid-template-columns: 1fr 1fr; }
+}

@@ -19,7 +19,7 @@ export const storageViews = [
     id: 'hang', name: '主卧衣柜', rooms: ['closet', 'master-return', 'master'],
     title: '一组长挂，三组短挂',
     size: '主柜 174 × 60 × 248 cm',
-    placement: '两人分用中间的上下短杆，右列再加一根共用短杆。顶柜放被芯，叠衣和床单分放在右下格和镜台浅柜。',
+    placement: '两人分用中间的上下短杆，右列再加一根共用短杆。顶柜放被芯，叠衣和床单分放在右下格和配饰浅柜。穿衣镜在主柜中间移门，柜内图移去门板，正对卧室门的浅柜挂画。',
     check: '按每件占宽 4 cm，长挂约 14 件、短挂约 39 件。精确分格见房间下方的「查看柜内分区与容量」。次卧留给孩子。',
   },
   {
@@ -31,9 +31,9 @@ export const storageViews = [
   },
   {
     id: 'bar', name: '餐边柜', rooms: ['kitchen', 'across', 'wash', 'wok', 'corridor'],
-    title: '咖啡吧靠窗一格留给扫地机',
+    title: '靠窗上放微波炉，下留扫地机',
     size: '柜体 150 × 50 cm，靠窗分出 55 cm',
-    placement: '左侧两格共 95 cm，分放密封干货与小家电。右侧基站直接落地，取消门板、底板和踢脚，侧边单留回充插座。纸品移到电竞房高柜。',
+    placement: '咖啡机和微波炉分居两端。中间留出放热盘的位置。柜下左侧两格共 95 cm，分放密封干货和闲置家电。右侧基站直接落地，侧边单留回充插座。',
     check: '开口目标净宽 51、深 50、高 86 cm，正前方约 199 cm 留空。按手动换水基站预留，订柜前核对进出、开盖、抽水箱和插头余量。左两格为展示内部省去门板。',
   },
   {
@@ -57,10 +57,14 @@ export function showStorage(view, style, presets, modal, initial, openRoom) {
       <div>
         <div class="modes row">${presets.map(s =>
           `<button data-finish="${s.id}">${s.name}</button>`).join('')}</div>
+        <button id="barVariant" hidden></button>
         <div id="storageNote" aria-live="polite"></div>
         <button class="primary" id="storageRoom">查看所在房间</button>
       </div>
     </div>`, 'storage-dialog')
+  let showMicrowave = true
+  const variant = document.getElementById('barVariant')
+  variant.onclick = () => { showMicrowave = !showMicrowave; update() }
   const areas = document.querySelectorAll('[data-storage]')
   const finishes = document.querySelectorAll('[data-finish]')
   const img = document.getElementById('storagePhoto')
@@ -69,8 +73,11 @@ export function showStorage(view, style, presets, modal, initial, openRoom) {
     for (const b of areas) b.setAttribute('aria-pressed', b.dataset.storage === area.id)
     for (const b of finishes) b.setAttribute('aria-pressed', b.dataset.finish === finish.id)
     const folder = area.id === 'study' ? 'photos' : 'storage'
-    img.src = import.meta.env.BASE_URL + folder + '/' + area.id + '-' + finish.id + '.png'
-    img.alt = finish.name + ' · ' + area.name
+    variant.hidden = area.id !== 'bar'
+    variant.textContent = showMicrowave ? '对照原咖啡吧' : '查看微波炉方案'
+    const photo = area.id === 'bar' && showMicrowave ? 'microwave' : area.id
+    img.src = import.meta.env.BASE_URL + folder + '/' + photo + '-' + finish.id + '.png'
+    img.alt = finish.name + ' · ' + area.name + (area.id === 'bar' ? (showMicrowave ? ' · 微波炉方案' : ' · 原咖啡吧') : '')
     document.getElementById('storageLink').href = img.src
     document.getElementById('storageNote').innerHTML = `
       <h3>${area.title}</h3><strong>${area.size}</strong>
